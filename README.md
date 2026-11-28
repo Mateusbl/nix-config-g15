@@ -79,6 +79,11 @@ Use this to move an existing NixOS on this laptop to the current config, for exa
 reinstalling it from path B. The config finds the disks by the partition labels `hosts/g15/disko.nix`
 gives them; a machine partitioned some other way needs path B.
 
+Keep the state version of that install: if it was installed with an older release than the
+`26.11` in this config, change `system.stateVersion` (`hosts/g15/default.nix`) and
+`home.stateVersion` (`home/default.nix`) back to that release before switching. It records what
+the machine was installed with, so modules keep defaults that match the data already on disk.
+
 1. Clone the repository where `nh` expects it (`programs.nh.flake` in `modules/nixos/nix.nix`):
 
    ```bash
@@ -214,6 +219,13 @@ Every step from a blank USB stick to the finished desktop:
    ```
 
    It should show the RAM in GiB, rounded up (16 for 16 GiB).
+
+   Then the state version: the release of the installer ISO you booted. The config says
+   `26.11`; if your ISO is a different release, put its version in both files:
+
+   ```bash
+   grep -n stateVersion hosts/g15/default.nix home/default.nix
+   ```
 
    Commit these edits right away. Nix warns "Git tree is dirty" for every command run on a
    repository with uncommitted changes; after this commit, steps 6 and 7 run without warnings.
