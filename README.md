@@ -3,7 +3,7 @@
 My NixOS flake for a **Dell G15 5511** (Intel TigerLake-H + NVIDIA RTX 3050 Mobile).
 
 - **Desktop:** Hyprland (Lua config), greetd with the animated ctOS login and lock screen (Quickshell), Waybar (bar), mako (notifications), and the Hypr tools wherever one exists: hyprlauncher (launcher), hyprpwcenter (mixer), hyprpolkitagent, hyprshutdown, hypridle/hyprpaper, all on Hyprland's own toolkit (hyprtoolkit). Ghostty and LibreWolf. The only other GTK app is satty (screenshot editor); Bluetooth, Wi-Fi, file dialogs, the PDF viewer and text editing are terminal programs
-- **Theme:** one look from boot to desktop, modelled on the ctOS login screen: Stylix with a ctOS / Watch Dogs palette, pure black with electric cyan-blue highlights (`modules/nixos/stylix.nix`), JetBrains Mono everywhere, square corners everywhere (windows, bar, notifications, Hypr tools, GTK), Papirus icons and the Bibata cursor. bootvine, the login and lock screen and Hyprland's animations follow the same palette and style. The wallpaper is `assets/nix-bg.png` tinted to that palette at build time
+- **Theme:** one ctOS look from boot to desktop, modelled on the ctOS login screen (`modules/nixos/stylix.nix`): pure black with Watch Dogs blue as the only accent, monochrome like ctOS' terminal theme (greys and blues for code; only errors, warnings and success keep red, yellow and green), JetBrains Mono everywhere, square corners and thin 1px frames, a ctOS-style Waybar (segments with thin dividers, the active workspace as a solid blue block), Papirus icons with cyan folders, the Bibata cursor, Terminus on the text console. The wallpaper is ctOS' own, recoloured to the palette at build time; bootvine, the login and lock screen and Hyprland's animations follow the same palette and style
 - **Disks:** declared with [disko](https://github.com/nix-community/disko): LUKS + btrfs, plus encrypted swap used for hibernation
 - **User environment:** home-manager as a NixOS module
 - **Editor:** Neovim (nixvim) set up for Java/Spring, Python (Django, FastAPI) and TypeScript/React/Angular. Project toolchains come from each project's devenv
@@ -27,6 +27,7 @@ modules/nixos/                 shared system modules, one topic per file
   snapshots.nix                daily btrfs snapshots of /home (btrbk)
   secrets.nix                  oo7 as the only Secret Service (+ PAM unlock, portal)
   hardening.nix                kernel and network settings that close small leaks
+  lib/ctos-src.nix             the pinned ctOS source (login/lock screen and wallpaper)
   nix.nix                      nix settings, flake registry, GC, nh
   nvidia.nix                   PRIME offload (Intel iGPU + NVIDIA dGPU), open kernel modules
   power-sleep.nix              lid/power key, suspend-then-hibernate, power profile
@@ -52,7 +53,6 @@ home/                          home-manager modules, one topic per file
   desktop-extras.nix           optional: night light, colour picker, screen recorder
   battery-warning.nix          notification at 20% and 10% battery
 docs/                          Neovim docs, devshell contract, jj and oo7 notes, open questions
-assets/nix-bg.png              wallpaper used by Stylix
 ```
 
 ## Installation
@@ -683,7 +683,7 @@ Optional: `my.neovim.optional.yazi.enable = true;` adds yazi.nvim on `<leader>y`
   - `POWER`: the power menu
 - Notifications are mako's: popups in the top-right corner, gone after 5 seconds (click one to dismiss it).
 - Bluetooth is on from boot; turn it off in bluetui when you don't need it.
-- Login: greetd runs the ctOS greeter (`modules/nixos/ctos-greeter.nix`), an animated "terminal" login inspired by Watch Dogs' ctOS, in the palette colours, with real information instead of upstream's made-up texts (your name, the machine, NixOS and kernel versions, timezone); its logos are upstream's: it types out a boot sequence, then asks for the password of the first user (`mateus`) and starts Hyprland. Instead of a password you can type commands: `help`, `users`, `desktops`, `chusr <name>`, `chdesk <name>`. It runs in cage, a small kiosk compositor, with Quickshell from nixpkgs; the source is pinned to one commit, so updating it means changing `rev` and `hash` in that file. If it ever fails to start, `Ctrl+Alt+F2` gives a text login, and `my.ctosGreeter.enable = false;` brings back tuigreet, a text login prompt. After login, home-manager starts the session services (bar, idle, wallpaper, clipboard, ...) with Hyprland and stops them when you log out; there is no UWSM.
+- Login: greetd runs the ctOS greeter (`modules/nixos/ctos-greeter.nix`), an animated "terminal" login inspired by Watch Dogs' ctOS, in the palette colours, with real information instead of upstream's made-up texts (your name, the machine, NixOS and kernel versions, timezone); its logos are upstream's: it types out a boot sequence, then asks for the password of the first user (`mateus`) and starts Hyprland. Instead of a password you can type commands: `help`, `users`, `desktops`, `chusr <name>`, `chdesk <name>`. It runs in cage, a small kiosk compositor, with Quickshell from nixpkgs; the source is pinned to one commit (`modules/nixos/lib/ctos-src.nix`, shared with the wallpaper), so updating it means changing `rev` and `hash` there. If it ever fails to start, `Ctrl+Alt+F2` gives a text login, and `my.ctosGreeter.enable = false;` brings back tuigreet, a text login prompt. After login, home-manager starts the session services (bar, idle, wallpaper, clipboard, ...) with Hyprland and stops them when you log out; there is no UWSM.
 - Browser: LibreWolf (Firefox with privacy and security settings on by default, uBlock Origin included). It deletes cookies and history when it closes; change that in its Settings → Privacy & Security if you want to stay logged in.
 - The lock screen is ctOS too (`SUPER+L`, `SUPER+Escape`, after 10 idle minutes and before suspend): `ctos-lock`, run by hypridle (`home/lock-idle.nix`), with shorter animations than at login. If it ever froze: `Ctrl+Alt+F2`, log in, run `hyprctl --instance 0 dispatch 'hl.dsp.exec_cmd("ctos-lock")'` (Hyprland lets a new lock screen replace a crashed one), then `Ctrl+Alt+F1`. With `my.ctosGreeter.enable = false;` hyprlock is the lock screen again.
 - Hyprland's own animations match it (`home/hyprland.nix`): short and mechanical, no bounce. Windows grow in from 90% and shrink away, the bar, launcher and notifications slide in from their edge, workspaces slide sideways.

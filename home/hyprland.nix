@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   ...
 }:
@@ -67,7 +68,10 @@
         general = {
           gaps_in = 4;
           gaps_out = 8;
-          border_size = 2;
+          # Thin 1px frames like the ctOS login screen's lines: the focused window in the accent
+          # blue (Stylix), the others in the dark selection grey instead of Stylix's lighter one.
+          border_size = 1;
+          "col.inactive_border" = lib.mkForce "rgb(${config.lib.stylix.colors.base02})";
           layout = "dwindle";
         };
 
