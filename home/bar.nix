@@ -36,6 +36,27 @@ in
     # Extra colours for states, on top of Stylix's stylesheet. @base0X are the palette colours
     # Stylix defines for Waybar, so these follow the theme (mkAfter: must come after them).
     style = lib.mkAfter ''
+      /* The ctOS look: a flat black strip with a thin line under it, each module a segment
+         split from the next by a thin divider, and the active workspace a solid accent block
+         like the login screen's "CT" block. Square, no shadows. */
+      window#waybar { background: @base00; border-bottom: 1px solid @base02; }
+      /* Same selectors as Stylix's own workspace rules (which draw a 3px underline), so these
+         win; .focused is the same state under other compositors. */
+      .modules-left #workspaces button,
+      .modules-left #workspaces button.focused,
+      .modules-left #workspaces button.active {
+        border: none; border-radius: 0; box-shadow: none; background: transparent;
+        padding: 0 8px; color: @base04;
+      }
+      .modules-left #workspaces button.focused,
+      .modules-left #workspaces button.active { background: @base0D; color: @base00; }
+      .modules-left #workspaces button.urgent { background: @base08; color: @base00; }
+      .modules-left #workspaces button:hover { background: @base02; color: @base05; }
+      #window { color: @base04; padding: 0 12px; }
+      #clock { color: @base07; }
+      .modules-right > widget > * { padding: 0 10px; border-left: 1px solid @base02; }
+      #custom-power { background: @base0D; color: @base00; }
+
       #battery.warning:not(.charging) { color: @base0A; }
       #battery.critical:not(.charging) { color: @base08; }
       #power-profiles-daemon.power-saver { color: @base0B; }
@@ -46,7 +67,7 @@ in
       layer = "top";
       position = "top";
       height = 30;
-      spacing = 12;
+      spacing = 0; # segments are split by the dividers in the style above
       modules-left = [
         "hyprland/workspaces"
         "hyprland/window"

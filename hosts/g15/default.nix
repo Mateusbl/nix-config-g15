@@ -36,6 +36,9 @@
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
   # Intel microcode updates come from the TigerLake profile (flake.nix).
 
-  # Never change this after the first install
-  system.stateVersion = "26.05";
+  # The NixOS release this machine was installed with (the installer ISO's version), not the
+  # release it runs: that comes from the nixpkgs input. Modules use it to keep defaults that
+  # match data already on disk, so set it once at install time and never change it afterwards.
+  # Same value as home.stateVersion in home/default.nix.
+  system.stateVersion = "26.11";
 }

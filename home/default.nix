@@ -17,5 +17,7 @@
     ./battery-warning.nix
   ];
 
-  home.stateVersion = "26.05";
+  # The release this home was first set up with; same rule and value as system.stateVersion
+  # (hosts/g15/default.nix): set at install time, never changed afterwards.
+  home.stateVersion = "26.11";
 }

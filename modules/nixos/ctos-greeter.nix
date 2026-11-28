@@ -2,8 +2,8 @@
 # "terminal" login inspired by Watch Dogs' ctOS, written in QML for Quickshell.
 #
 # Packaged the Nix way instead of its install script:
-#   - the source is pinned to one commit and hash (fetchFromGitHub: no flake input, nothing is
-#     downloaded at runtime); to update, change `rev` and `hash` below
+#   - the source is pinned to one commit and hash (fetchFromGitHub in lib/ctos-src.nix: no flake
+#     input, nothing is downloaded at runtime); to update, change `rev` and `hash` there
 #   - it runs from the Nix store with nixpkgs' Quickshell, inside cage (a tiny kiosk compositor)
 #   - its config (/etc/ctos) is generated here, its state dir (/var/lib/ctos) by systemd-tmpfiles
 #   - its colours come from the Stylix palette (modules/nixos/stylix.nix) instead of its own greys,
@@ -66,12 +66,7 @@ let
     pname = "ctos-greeter";
     version = "0-unstable-2026-11-01";
 
-    src = pkgs.fetchFromGitHub {
-      owner = "TSM-061";
-      repo = "ctOS";
-      rev = "06e67f79417e3a425dae3dbb747aa7f1e8c8343c";
-      hash = "sha256-MpCZQNZbqW68OLoGli+6auv/cCkTMlFH8Tu5166OMNQ=";
-    };
+    src = pkgs.callPackage ./lib/ctos-src.nix { }; # pinned commit, shared with the wallpaper
 
     # --replace-fail: if a new upstream version changes one of these lines, the build stops
     # instead of silently keeping the old value.

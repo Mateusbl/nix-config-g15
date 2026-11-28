@@ -29,6 +29,15 @@
   };
   # US keyboard: the default console keymap is already correct (login screen password entry)
 
+  # Text console (bootvine's boot screen and passphrase prompt, Ctrl+Alt+F2): Terminus, a sharp
+  # bitmap font that matches the terminal look of the rest of the desktop, instead of the soft
+  # default. Its colours are the palette's (Stylix). earlySetup: already in the initrd, so the
+  # passphrase prompt uses it too.
+  console = {
+    font = "${pkgs.terminus_font}/share/consolefonts/ter-v20n.psf.gz";
+    earlySetup = true;
+  };
+
   # System packages (everything else lives in home/; nil and nixfmt come with Neovim)
   environment.systemPackages = with pkgs; [
     git
