@@ -30,5 +30,5 @@ in
   # The public half of the SSH key; not secret, so it's plain text here. The private half is
   # decrypted from secrets/secrets.yaml at boot (modules/nixos/sops.nix).
   home.file.".ssh/id_ed25519.pub".text =
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFfOYEnK/oE8srPuVFmWKJULHjAUq4KF/8IoBhDGON0u mateus@g15";
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPiGQFhiW/BJNoIj0mRknwarYlz+jf25Omj3j/uSPH0r mateus@g15";
 }
