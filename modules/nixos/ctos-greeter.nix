@@ -71,74 +71,98 @@ let
     # --replace-fail: if a new upstream version changes one of these lines, the build stops
     # instead of silently keeping the old value.
     postPatch = ''
-      substituteInPlace greeter/services/SessionManager.qml \
-        --replace-fail /usr/share/wayland-sessions ${sessions}
+            substituteInPlace greeter/services/SessionManager.qml \
+              --replace-fail /usr/share/wayland-sessions ${sessions}
 
-      # Kiosk mode (the one used inside cage) has no settings block upstream, so its animation
-      # setting could not be read; give it one like the other modes.
-      substituteInPlace greeter/config/GeneralDto.qml \
-        --replace-fail 'property ModeSettings test: ModeSettings {}' \
-          'property ModeSettings test: ModeSettings {}
-              property ModeSettings kiosk: ModeSettings {}'
+            # Kiosk mode (the one used inside cage) has no settings block upstream, so its animation
+            # setting could not be read; give it one like the other modes.
+            substituteInPlace greeter/config/GeneralDto.qml \
+              --replace-fail 'property ModeSettings test: ModeSettings {}' \
+                'property ModeSettings test: ModeSettings {}
+                    property ModeSettings kiosk: ModeSettings {}'
 
-      # Real information instead of upstream's made-up company, region and random IDs.
-      substituteInPlace greeter/components/Disclaimer.qml \
-        --replace-fail 'Property of Blume Corp. All usage is' 'Property of ${fullName}. All usage is' \
-        --replace-fail 'subject to Sentinel Active Monitoring.' 'logged by systemd-journald.'
-      substituteInPlace greeter/components/Terminal.qml \
-        --replace-fail 'blume-krn-1.0.8 <> ctOS-1.0.0-a' 'linux-${kernel} <> nixos-${release}'
-      substituteInPlace greeter/services/TerminalManager.qml \
-        --replace-fail '"[BLUME_IDP]"' '"[PAM]"' \
-        --replace-fail '"[SENTINEL]"' '"[PAM]"' \
-        --replace-fail 'AU-SOUTH-EAST-2' '${region}' \
-        --replace-fail '1B7C5296-469D-4595-AD5D-4E31349CF13F' 'systemd-journald@${host}' \
-        --replace-fail ' <-> ADDR_PTR: 0x''${Faker.randomHexString()}' "" \
-        --replace-fail 'SID:''${Faker.randomHexString(24)}' 'USER:''${AuthManager.user}' \
-        --replace-fail 'Authentication Failed (TraceId: ''${Faker.randomHexString(16)})' 'Authentication failed'
-      # The user being authenticated: upstream's lock mode asks for AuthManager.user, which does
-      # not exist. In lock mode it is whoever is logged in, at login the user chosen there.
-      substituteInPlace greeter/services/AuthManager.qml \
-        --replace-fail 'property string _username: SessionManager.activeUser?.username || ""' \
-          'property string _username: SessionManager.activeUser?.username || ""
-          readonly property string user: Settings.isLockd ? (Quickshell.env("USER") || "") : _username'
-      # The ID card shown after login, and the status panel (upstream reads settings that no
-      # longer exist, so these were empty).
-      substituteInPlace greeter/components/IdentityCard.qml \
-        --replace-fail '"EMPID ##"' '"USER"' \
-        --replace-fail 'Settings.fakeIdentity.id' '"${upper username}"' \
-        --replace-fail 'Settings.fakeIdentity.class' '"WHEEL"' \
-        --replace-fail 'Settings.fakeIdentity.fullName' '"${fullName}"'
-      substituteInPlace greeter/components/Status.qml \
-        --replace-fail 'Settings.fakeStatus.env' '"DESKTOP"' \
-        --replace-fail 'Settings.fakeStatus.node' '"${upper host}"'
+            # Real information instead of upstream's made-up company, region and random IDs.
+            substituteInPlace greeter/components/Disclaimer.qml \
+              --replace-fail 'Property of Blume Corp. All usage is' 'Property of ${fullName}. All usage is' \
+              --replace-fail 'subject to Sentinel Active Monitoring.' 'logged by systemd-journald.'
+            substituteInPlace greeter/components/Terminal.qml \
+              --replace-fail 'blume-krn-1.0.8 <> ctOS-1.0.0-a' 'linux-${kernel} <> nixos-${release}'
+            substituteInPlace greeter/services/TerminalManager.qml \
+              --replace-fail '"[BLUME_IDP]"' '"[PAM]"' \
+              --replace-fail '"[SENTINEL]"' '"[PAM]"' \
+              --replace-fail 'AU-SOUTH-EAST-2' '${region}' \
+              --replace-fail '1B7C5296-469D-4595-AD5D-4E31349CF13F' 'systemd-journald@${host}' \
+              --replace-fail ' <-> ADDR_PTR: 0x''${Faker.randomHexString()}' "" \
+              --replace-fail 'SID:''${Faker.randomHexString(24)}' 'USER:''${AuthManager.user}' \
+              --replace-fail 'Authentication Failed (TraceId: ''${Faker.randomHexString(16)})' 'Authentication failed'
+            # The user being authenticated: upstream's lock mode asks for AuthManager.user, which does
+            # not exist. In lock mode it is whoever is logged in, at login the user chosen there.
+            substituteInPlace greeter/services/AuthManager.qml \
+              --replace-fail 'property string _username: SessionManager.activeUser?.username || ""' \
+                'property string _username: SessionManager.activeUser?.username || ""
+                readonly property string user: Settings.isLockd ? (Quickshell.env("USER") || "") : _username'
+            # The ID card shown after login, and the status panel (upstream reads settings that no
+            # longer exist, so these were empty).
+            substituteInPlace greeter/components/IdentityCard.qml \
+              --replace-fail '"EMPID ##"' '"USER"' \
+              --replace-fail 'Settings.fakeIdentity.id' '"${upper username}"' \
+              --replace-fail 'Settings.fakeIdentity.class' '"WHEEL"' \
+              --replace-fail 'Settings.fakeIdentity.fullName' '"${fullName}"'
+            substituteInPlace greeter/components/Status.qml \
+              --replace-fail 'Settings.fakeStatus.env' '"DESKTOP"' \
+              --replace-fail 'Settings.fakeStatus.node' '"${upper host}"'
+            substituteInPlace greeter/services/AuthManager.qml \
+              --replace-fail 'authManager.state = AuthManager.State.Finish;
+              authManager._handler.finish();' 'authManager.state = AuthManager.State.Finish;
+              releaseTimer.start();
+          }
+
+          property bool released: false
+
+          Timer {
+              id: releaseTimer
+              interval: 600
+              onTriggered: {
+                  authManager.released = true;
+                  authManager._handler.finish();
+              }'
+            substituteInPlace greeter/views/Locker.qml \
+              --replace-fail 'locked: AuthManager.state !== AuthManager.State.Finish' 'locked: !AuthManager.released'
+            substituteInPlace greeter/components/MainLayout.qml \
+              --replace-fail '    id: root
+      ' '    id: root
+
+          opacity: AuthManager.state === AuthManager.State.Finish ? 0 : 1
+          Behavior on opacity { NumberAnimation { duration: 500; easing.type: Easing.InCubic } }
+      '
       # The device text from above (upstream's logos stay as they are).
-      cp ${deviceText} greeter/resources/device-text.svg
+            cp ${deviceText} greeter/resources/device-text.svg
 
-      # Colours: ctOS' neutral greys become the palette's blue-tinted ones, its light-grey
-      # blocks the blue accent, and its green "success" the accent as well.
-      substituteInPlace common/Theme.qml \
-        --replace-fail '"#ffffff"' '"${hex "base07"}"' \
-        --replace-fail '"#CACACA"' '"${hex "base06"}"' \
-        --replace-fail '"#D9D9D9"' '"${hex "base0D"}"' \
-        --replace-fail '"#c3c3c3"' '"${hex "base05"}"' \
-        --replace-fail '"#7a7a7a"' '"${hex "base04"}"' \
-        --replace-fail '"#202020"' '"${hex "base01"}"' \
-        --replace-fail '"#0E0E0E"' '"${hex "base00"}"' \
-        --replace-fail '"#1bfd9c"' '"${hex "base0D"}"' \
-        --replace-fail '"#fc3e38"' '"${hex "base08"}"'
-      substituteInPlace greeter/components/Time.qml \
-        --replace-fail '"#414141"' '"${hex "base03"}"' \
-        --replace-fail '"#B1B1B1"' '"${hex "base05"}"'
-      substituteInPlace greeter/views/Locker.qml \
-        --replace-fail '"#ff0e0e0e"' '"#ff${c.base00}"'
-      # The same colours inside the pictures (logo, barcodes, ID card).
-      for f in greeter/resources/*.svg; do
-        sed -i -e 's/#0[eE]0[eE]0[eE]/${hex "base00"}/g' \
-               -e 's/#505050/${hex "base03"}/g' \
-               -e 's/#[eE][eE][eE][eE][eE][eE]\|#[eE]6[eE]6[eE]6/${hex "base06"}/g' \
-               -e 's/#[bB]6[bB]6[bB]6\|#CACACA\|#cdcdcd/${hex "base05"}/g' \
-               -e 's/#D9D9D9/${hex "base0D"}/g' "$f"
-      done
+            # Colours: ctOS' neutral greys become the palette's blue-tinted ones, its light-grey
+            # blocks the blue accent, and its green "success" the accent as well.
+            substituteInPlace common/Theme.qml \
+              --replace-fail '"#ffffff"' '"${hex "base07"}"' \
+              --replace-fail '"#CACACA"' '"${hex "base06"}"' \
+              --replace-fail '"#D9D9D9"' '"${hex "base0D"}"' \
+              --replace-fail '"#c3c3c3"' '"${hex "base05"}"' \
+              --replace-fail '"#7a7a7a"' '"${hex "base04"}"' \
+              --replace-fail '"#202020"' '"${hex "base01"}"' \
+              --replace-fail '"#0E0E0E"' '"${hex "base00"}"' \
+              --replace-fail '"#1bfd9c"' '"${hex "base0D"}"' \
+              --replace-fail '"#fc3e38"' '"${hex "base08"}"'
+            substituteInPlace greeter/components/Time.qml \
+              --replace-fail '"#414141"' '"${hex "base03"}"' \
+              --replace-fail '"#B1B1B1"' '"${hex "base05"}"'
+            substituteInPlace greeter/views/Locker.qml \
+              --replace-fail '"#ff0e0e0e"' '"#ff${c.base00}"'
+            # The same colours inside the pictures (logo, barcodes, ID card).
+            for f in greeter/resources/*.svg; do
+              sed -i -e 's/#0[eE]0[eE]0[eE]/${hex "base00"}/g' \
+                     -e 's/#505050/${hex "base03"}/g' \
+                     -e 's/#[eE][eE][eE][eE][eE][eE]\|#[eE]6[eE]6[eE]6/${hex "base06"}/g' \
+                     -e 's/#[bB]6[bB]6[bB]6\|#CACACA\|#cdcdcd/${hex "base05"}/g' \
+                     -e 's/#D9D9D9/${hex "base0D"}/g' "$f"
+            done
     '';
 
     dontBuild = true;

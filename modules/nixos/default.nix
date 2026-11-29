@@ -18,5 +18,6 @@
     ./users.nix
     ./secrets.nix
     ./hardening.nix
+    ./sops.nix
   ];
 }

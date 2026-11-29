@@ -44,6 +44,11 @@
       # Only used for lanzaboote's own development (git hooks); dropping it keeps the lock smaller.
       inputs.pre-commit.follows = "";
     };
+
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
