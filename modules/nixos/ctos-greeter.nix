@@ -159,6 +159,7 @@ let
   # program running on the login screen.
   greeter = pkgs.writeShellScript "ctos-greeter" ''
     export CTOS_MODE=kiosk
+    export XDG_CURRENT_DESKTOP=cage # ctOS crashes when this is unset
     export HOME=/var/lib/ctos
     export XDG_CACHE_HOME=/var/lib/ctos/cache
     exec ${lib.getExe pkgs.cage} -d -s -m last -- \
