@@ -256,7 +256,7 @@ Every step from a blank USB stick to the finished desktop:
    downloads the system and compiles bootvine and lanzaboote, so it takes a while.
 
    ```bash
-   sudo nix --experimental-features 'nix-command flakes' build .#nixosConfigurations.g15.config.system.build.toplevel --store /mnt --eval-store auto --no-link --log-format internal-json -v |& nom --json
+   sudo nix --experimental-features 'nix-command flakes' build .#nixosConfigurations.g15.config.system.build.toplevel --store 'local?root=/mnt&require-sigs=false' --eval-store auto --no-link --log-format internal-json -v |& nom --json
    ```
 
    ```bash
@@ -267,8 +267,13 @@ Every step from a blank USB stick to the finished desktop:
    sudo nixos-install --system "$system" --no-root-passwd
    ```
 
-   - `--store /mnt` puts the built system on the new disk; the USB stick's own store lives in
-     RAM and is too small for it.
+   - `--store 'local?root=/mnt…'` puts the built system on the new disk; the USB stick's own
+     store lives in RAM and is too small for it.
+   - `require-sigs=false` applies to that new store only, for this one build. Some files the
+     build needs are already in the USB stick's store, which comes from the ISO image without
+     signatures; copying them to the new disk would otherwise stop with `cannot add path …
+     because it lacks a signature by a trusted key`. Downloads still come over HTTPS from
+     cache.nixos.org, and the installed system checks signatures as usual.
    - `--eval-store auto` keeps the build recipes (`.drv` files) in the USB stick's store, where
      `nom` can read them. (Piping `nixos-install` itself into `nom` works too, but then the
      recipes are only on `/mnt` and `nom` prints `DerivationReadError … does not exist` all the
