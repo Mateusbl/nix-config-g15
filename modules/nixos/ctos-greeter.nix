@@ -111,6 +111,10 @@ let
             substituteInPlace greeter/components/Status.qml \
               --replace-fail 'Settings.fakeStatus.env' '"DESKTOP"' \
               --replace-fail 'Settings.fakeStatus.node' '"${upper host}"'
+            # Fade out after a correct password: the screen fades (0.5 s) before the session starts or
+            # the lock is released (0.6 s), instead of vanishing at once. The QML below keeps ctOS' own
+            # indentation exactly (nixfmt indents the whole block, Nix strips that again); the build stops
+            # if a line stops matching.
             substituteInPlace greeter/services/AuthManager.qml \
               --replace-fail 'authManager.state = AuthManager.State.Finish;
               authManager._handler.finish();' 'authManager.state = AuthManager.State.Finish;
@@ -135,7 +139,7 @@ let
           opacity: AuthManager.state === AuthManager.State.Finish ? 0 : 1
           Behavior on opacity { NumberAnimation { duration: 500; easing.type: Easing.InCubic } }
       '
-      # The device text from above (upstream's logos stay as they are).
+            # The device text from above (upstream's logos stay as they are).
             cp ${deviceText} greeter/resources/device-text.svg
 
             # Colours: ctOS' neutral greys become the palette's blue-tinted ones, its light-grey

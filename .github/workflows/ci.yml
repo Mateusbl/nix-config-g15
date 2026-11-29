@@ -1,16 +1,21 @@
-# The test suite: runs on every pull request and every push to main. Nothing is deployed.
+# The test suite: runs on every pull request and every push to main, and on the weekly update
+# PR (started by update.yml). Nothing is deployed.
 #
 #   1. formatting (nixfmt)
 #   2. `nix flake check`: evaluates the whole NixOS + home-manager configuration
 #   3. Hyprland's own config check of the generated hyprland.lua
 #   4. the login screen (ctOS greeter) starts headless and draws its screen
-#   5. the full system build, the same `nix build` the laptop runs
+#   5. the lock screen (ctOS lock mode) starts headless and draws its screen
+#   6. the full system build, the same `nix build` the laptop runs
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+  # Started by update.yml on its PR branch: PRs opened by a workflow do not trigger CI by
+  # themselves.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -101,6 +106,48 @@ jobs:
           echo "colours on screen: $colours"
           [ "$colours" -gt 16 ] || fail "the screen is (nearly) blank"
           kill "$cage_pid"
+
+      # The lock screen (ctOS lock mode) on a headless sway, which supports Wayland's session
+      # lock like Hyprland. It must stay up and draw its screen. /etc/ctos and the state file are
+      # already in place from the login-screen step; the password box is meant for the laptop
+      # panel (eDP-1), so here it is pointed at the headless screen instead (the other screens
+      # only get the black background).
+      - name: Lock screen starts (ctOS lock mode, headless)
+        run: |
+          sys='.#nixosConfigurations.g15'
+          build() { nix build --no-link --print-out-paths "$1"; }
+          ctos=$(build "$sys.config.system.build.ctosGreeter")
+          fonts=$(build "$sys.config.system.build.ctosGreeter.fontsConf")
+          qs=$(build "$sys.pkgs.quickshell")
+          sway=$(build "$sys.pkgs.sway")
+          grim=$(build "$sys.pkgs.grim")
+          magick=$(build "$sys.pkgs.imagemagick")
+          jq=$(build "$sys.pkgs.jq.bin")
+
+          work=$(mktemp -d)
+          "$jq/bin/jq" '.general.monitor = "HEADLESS-1"' /etc/ctos/greeter.config.json > "$work/config.json"
+          sudo install -m644 "$work/config.json" /etc/ctos/greeter.config.json
+
+          XDG_RUNTIME_DIR=$(mktemp -d)
+          HOME=$(mktemp -d)
+          chmod 700 "$XDG_RUNTIME_DIR"
+          export XDG_RUNTIME_DIR HOME WLR_BACKENDS=headless WLR_RENDERER=pixman \
+            WLR_LIBINPUT_NO_DEVICES=1 LIBSEAT_BACKEND=noop FONTCONFIG_FILE="$fonts"
+          printf 'output * mode 1280x720\nexec env CTOS_MODE=lockd QT_QUICK_BACKEND=software %s --path %s > %s 2>&1\n' \
+            "$qs/bin/quickshell" "$ctos/share/ctos/greeter.qml" "$work/log" > "$work/sway.conf"
+          "$sway/bin/sway" -c "$work/sway.conf" > "$work/sway.log" 2>&1 &
+          sway_pid=$!
+          sleep 12
+
+          fail() { echo "::error::$1"; sed 's/\x1b\[[0-9;]*m//g' "$work/log" "$work/sway.log"; exit 1; }
+          pgrep -f "$ctos/share/ctos/greeter.qml" > /dev/null || fail "the lock screen exited"
+          ! grep -q CRITICAL "$work/log" || fail "the lock screen reported a critical error"
+          display=$(find "$XDG_RUNTIME_DIR" -maxdepth 1 -name 'wayland-[0-9]' -printf '%f\n' | head -1)
+          WAYLAND_DISPLAY=$display "$grim/bin/grim" "$work/screen.png"
+          colours=$("$magick/bin/magick" "$work/screen.png" -format %k info:)
+          echo "colours on screen: $colours"
+          [ "$colours" -gt 16 ] || fail "the lock screen is (nearly) blank"
+          kill "$sway_pid"
 
       - name: Build the system
         run: nix build --no-link .#nixosConfigurations.g15.config.system.build.toplevel

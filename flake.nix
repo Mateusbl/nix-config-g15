@@ -45,6 +45,8 @@
       inputs.pre-commit.follows = "";
     };
 
+    # Encrypted secrets in the repo (modules/nixos/sops.nix): decrypted at boot with an age key
+    # kept outside git. Built on this machine like the inputs above; no Cachix.
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";

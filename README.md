@@ -26,6 +26,7 @@ modules/nixos/                 shared system modules, one topic per file
   storage.nix                  btrfs auto-scrub
   snapshots.nix                daily btrfs snapshots of /home (btrbk)
   secrets.nix                  oo7 as the only Secret Service (+ PAM unlock, portal)
+  sops.nix                     sops-nix: decrypts secrets/secrets.yaml at boot (the SSH key)
   hardening.nix                kernel and network settings that close small leaks
   lib/ctos-src.nix             the pinned ctOS source (login/lock screen and wallpaper)
   nix.nix                      nix settings, flake registry, GC, nh
@@ -52,6 +53,11 @@ home/                          home-manager modules, one topic per file
   desktop-scripts.nix          power menu, volume/brightness overlay, screenshots (+ editor), window/clipboard pickers
   desktop-extras.nix           optional: night light, colour picker, screen recorder
   battery-warning.nix          notification at 20% and 10% battery
+  failed-units.nix             notification when system or user services failed to start
+secrets/
+  secrets.yaml                 encrypted secrets (sops + age), readable only with the age key
+  age-key.txt.age              the age key itself, locked with a passphrase, for reinstalls
+.sops.yaml                     which age key sops encrypts to
 docs/                          Neovim docs, devshell contract, jj and oo7 notes, open questions
 ```
 
@@ -263,6 +269,20 @@ Every step from a blank USB stick to the finished desktop:
    system=$(nix --experimental-features 'nix-command flakes' eval --raw .#nixosConfigurations.g15.config.system.build.toplevel.outPath)
    ```
 
+   Put the age key back before installing, so the new system can decrypt its secrets (your SSH
+   key, see [Secrets in the repo](#secrets-in-the-repo-sops-nix)). Both commands ask for the age
+   key's passphrase (keep it in a password manager). The first only checks it: it must print the
+   `age1…` key that is in `.sops.yaml`. The second writes the key to the new disk, readable by root
+   only.
+
+   ```bash
+   nix --experimental-features 'nix-command flakes' shell nixpkgs#age --command sh -c 'age --decrypt secrets/age-key.txt.age | age-keygen -y'
+   ```
+
+   ```bash
+   sudo mkdir -p /mnt/var/lib/sops-nix && nix --experimental-features 'nix-command flakes' shell nixpkgs#age --command age --decrypt secrets/age-key.txt.age | sudo install -m 600 /dev/stdin /mnt/var/lib/sops-nix/key.txt
+   ```
+
    ```bash
    sudo nixos-install --system "$system" --no-root-passwd
    ```
@@ -427,8 +447,11 @@ them, so repeat this whole section: Setup Mode, enroll the new keys, Secure Boot
 
 ### After either install
 
-- **SSH key:** the config creates none. Make one with `ssh-keygen -t ed25519` and add the public key
-  to your Git host. The first use in a session asks for its passphrase once.
+- **SSH key:** comes from sops-nix, so it is the same key as before the reinstall. Check with
+  `ls -l ~/.ssh/id_ed25519` (a link to `/run/secrets/ssh/id_ed25519`). After path A, or if path B's
+  key step was skipped, `/var/lib/sops-nix/key.txt` is missing: put it back with the same two
+  commands as in path B, step 7, but writing to `/var/lib/sops-nix/key.txt` instead of `/mnt/…`,
+  then `nrs`. The first use of the key in a session asks for its passphrase once.
 - **Projects:** run `direnv allow` once in each project that has an `.envrc`. `docs/devshell-contract.md`
   lists what a project's devenv must provide for Neovim.
 - **Secrets:** oo7 creates its keyring at the first login. Verification steps are in `docs/oo7-notes.md`.
@@ -460,6 +483,9 @@ Nothing is throttled to save battery: the panel stays at 120 Hz and Wi-Fi power 
 - **Power profile:** every boot starts in `balanced`, on the charger and on battery. The bar's settings panel has a button to change it by hand (`performance` for games or builds); that lasts until the next reboot.
 - **Low-battery safety net (UPower):** low at 20%, critical at 10%, hibernate at 5%. A notification
   warns at 20% and again (critical) at 10% (`home/battery-warning.nix`).
+- **Failed services:** 30 s after the desktop starts, a critical notification appears if any system
+  or user service failed (`home/failed-units.nix`); `systemctl --failed` and
+  `systemctl --user --failed` list them.
 - Idle behaviour: dim after 5 min, lock after 10, screen off after 11, suspend-then-hibernate after 30 (and on lid close after 2 h of sleep).
 
 ## Out of memory
@@ -688,7 +714,7 @@ Optional: `my.neovim.optional.yazi.enable = true;` adds yazi.nvim on `<leader>y`
   - `POWER`: the power menu
 - Notifications are mako's: popups in the top-right corner, gone after 5 seconds (click one to dismiss it).
 - Bluetooth is on from boot; turn it off in bluetui when you don't need it.
-- Login: greetd runs the ctOS greeter (`modules/nixos/ctos-greeter.nix`), an animated "terminal" login inspired by Watch Dogs' ctOS, in the palette colours, with real information instead of upstream's made-up texts (your name, the machine, NixOS and kernel versions, timezone); its logos are upstream's: it types out a boot sequence, then asks for the password of the first user (`mateus`) and starts Hyprland. Instead of a password you can type commands: `help`, `users`, `desktops`, `chusr <name>`, `chdesk <name>`. It runs in cage, a small kiosk compositor, with Quickshell from nixpkgs; the source is pinned to one commit (`modules/nixos/lib/ctos-src.nix`, shared with the wallpaper), so updating it means changing `rev` and `hash` there. If it ever fails to start, `Ctrl+Alt+F2` gives a text login, and `my.ctosGreeter.enable = false;` brings back tuigreet, a text login prompt. After login, home-manager starts the session services (bar, idle, wallpaper, clipboard, ...) with Hyprland and stops them when you log out; there is no UWSM.
+- Login: greetd runs the ctOS greeter (`modules/nixos/ctos-greeter.nix`), an animated "terminal" login inspired by Watch Dogs' ctOS, in the palette colours, with real information instead of upstream's made-up texts (your name, the machine, NixOS and kernel versions, timezone); its logos are upstream's: it types out a boot sequence, then asks for the password of the first user (`mateus`) and starts Hyprland. After a correct password the screen fades out (half a second) before the desktop appears; the lock screen fades the same way when it unlocks. Instead of a password you can type commands: `help`, `users`, `desktops`, `chusr <name>`, `chdesk <name>`. It runs in cage, a small kiosk compositor, with Quickshell from nixpkgs; the source is pinned to one commit (`modules/nixos/lib/ctos-src.nix`, shared with the wallpaper), so updating it means changing `rev` and `hash` there. If it ever fails to start, `Ctrl+Alt+F2` gives a text login, and `my.ctosGreeter.enable = false;` brings back tuigreet, a text login prompt. After login, home-manager starts the session services (bar, idle, wallpaper, clipboard, ...) with Hyprland and stops them when you log out; there is no UWSM.
 - Browser: LibreWolf (Firefox with privacy and security settings on by default, uBlock Origin included). It deletes cookies and history when it closes; change that in its Settings → Privacy & Security if you want to stay logged in.
 - The lock screen is ctOS too (`SUPER+L`, `SUPER+Escape`, after 10 idle minutes and before suspend): `ctos-lock`, run by hypridle (`home/lock-idle.nix`), with shorter animations than at login. If it ever froze: `Ctrl+Alt+F2`, log in, run `hyprctl --instance 0 dispatch 'hl.dsp.exec_cmd("ctos-lock")'` (Hyprland lets a new lock screen replace a crashed one), then `Ctrl+Alt+F1`. With `my.ctosGreeter.enable = false;` hyprlock is the lock screen again.
 - Hyprland's own animations match it (`home/hyprland.nix`): short and mechanical, no bounce. Windows grow in from 90% and shrink away, the bar, launcher and notifications slide in from their edge, workspaces slide sideways.
@@ -711,12 +737,34 @@ Service. The keyring unlocks with your login password (greetd's PAM service incl
 search / delete). gnome-keyring is forced off. Verification steps, gaps and the fallback are in
 `docs/oo7-notes.md`.
 
+## Secrets in the repo: sops-nix
+
+`modules/nixos/sops.nix` decrypts `secrets/secrets.yaml` at boot into `/run/secrets` (in memory,
+gone at shutdown) and links each secret where it belongs. Today that is the SSH key:
+`~/.ssh/id_ed25519` is a link to `/run/secrets/ssh/id_ed25519`, readable only by you. Its public
+half is plain text in `home/git.nix`.
+
+- The one key that unlocks everything is the age key in `/var/lib/sops-nix/key.txt` (root only,
+  never in git). `secrets/age-key.txt.age` is a copy locked with a passphrase, which the install
+  guide restores (path B, step 7). Keep the passphrase in a password manager: without it and
+  without the laptop, the secrets are lost.
+- Edit the secrets (sops opens them decrypted in `$EDITOR` and encrypts again on save):
+
+  ```bash
+  sudo SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt nix shell nixpkgs#sops --command sops secrets/secrets.yaml
+  ```
+
+- Add a secret: add it in that editor, declare it under `sops.secrets` in `modules/nixos/sops.nix`,
+  then `nrs`.
+- Never paste the output of a command that prints `key.txt` or a decrypted secret anywhere. To check
+  that a decrypted copy matches, compare with `cmp -s` (prints nothing) instead of `diff`.
+
 ## Version control: jj + git
 
 Git and [Jujutsu](https://jj-vcs.github.io) share one identity (`home/identity.nix`).
 - jj repos are colocated, so git, lazygit and gitsigns keep working.
 - Diffs go through delta. The TUI is `jjui`.
-- Remotes are reached over SSH through `services.ssh-agent`. No keys are created. The first use of a key in a session asks for its passphrase and adds it to the agent (`AddKeysToAgent yes`), so later pushes don't ask again.
+- Remotes are reached over SSH through `services.ssh-agent`. The key comes from sops-nix (see [Secrets in the repo](#secrets-in-the-repo-sops-nix)). The first use of a key in a session asks for its passphrase and adds it to the agent (`AddKeysToAgent yes`), so later pushes don't ask again.
 - There is no `gh`; pull requests are made in the browser.
 
 git → jj translations are in `docs/jj-cheatsheet.md`.
@@ -792,7 +840,16 @@ Testing happens in **CI** (`.github/workflows/ci.yml`), on every pull request an
 3. Hyprland's own config check (`Hyprland --verify-config`) of the generated `hyprland.lua`
 4. the login screen: the ctOS greeter is started the way greetd starts it (kiosk mode in cage), on a
    headless screen; it must still be running after a few seconds and must have drawn its screen
-5. the full system build, the same `nix build` the laptop runs
+5. the lock screen: ctOS in lock mode on a headless sway (which supports Wayland's session lock
+   like Hyprland); it must stay up and draw its screen
+6. the full system build, the same `nix build` the laptop runs
+
+Updates are tested the same way: every Monday `.github/workflows/update.yml` runs
+`nix flake update`, opens (or refreshes) a pull request called "flake.lock: update inputs" and
+starts CI on it. Merge it when CI is green, then `jj git fetch`, `jj rebase -d main@origin` and
+`nrs` on the laptop. It can also be started by hand from the repository's Actions tab. It needs
+one repository setting: Settings → Actions → General → Workflow permissions → "Allow GitHub
+Actions to create and approve pull requests".
 
 Results show up on the pull request ("Checks") and under the repository's Actions tab.
 
