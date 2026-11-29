@@ -35,7 +35,7 @@ in
   # profile button in the bar (PWR) (`performance` for games or builds); that lasts
   # until the next reboot.
   systemd.services.power-profile-default = setProfile "balanced" // {
-    wantedBy = [ "multi-user.target" ];
+    wantedBy = [ "graphical.target" ];
   };
 
   # A safety net, not a power saver: UPower watches the battery and acts before it runs flat:
