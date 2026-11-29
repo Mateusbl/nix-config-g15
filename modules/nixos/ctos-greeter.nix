@@ -157,14 +157,30 @@ let
   # has no home, so Quickshell keeps its cache in ctOS' state dir. Without DISPLAY, Quickshell
   # does not look for an X server, so cage never starts Xwayland: a faster start and one less
   # program running on the login screen.
+  # Inside cage, before ctOS starts: switch off every screen except the laptop panel, so the
+  # login always appears on the laptop, even with HDMI plugged in. If the panel is not found,
+  # nothing is switched off (never a login screen you cannot see).
+  panelOnly = pkgs.writeShellScript "ctos-panel-only" ''
+    outputs=$(${lib.getExe pkgs.wlr-randr} --json | ${lib.getExe pkgs.jq} -r '.[].name')
+    if echo "$outputs" | grep -qx eDP-1; then
+      for output in $outputs; do
+        [ "$output" = eDP-1 ] || ${lib.getExe pkgs.wlr-randr} --output "$output" --off
+      done
+    fi
+    exec env -u DISPLAY QT_QPA_PLATFORM=wayland \
+      ${lib.getExe pkgs.quickshell} --path ${ctos}/share/ctos/greeter.qml
+  '';
+
+  # What greetd runs: cage shows one full-screen window, ctOS in kiosk mode. The greeter user
+  # has no home, so Quickshell keeps its cache in ctOS' state dir. Without DISPLAY, Quickshell
+  # does not look for an X server, so cage never starts Xwayland. XDG_CURRENT_DESKTOP must be
+  # set: ctOS crashes on an unset value after the password and never starts the session.
   greeter = pkgs.writeShellScript "ctos-greeter" ''
     export CTOS_MODE=kiosk
-    export XDG_CURRENT_DESKTOP=cage # ctOS crashes when this is unset
+    export XDG_CURRENT_DESKTOP=cage
     export HOME=/var/lib/ctos
     export XDG_CACHE_HOME=/var/lib/ctos/cache
-    exec ${lib.getExe pkgs.cage} -d -s -m last -- \
-      env -u DISPLAY QT_QPA_PLATFORM=wayland \
-      ${lib.getExe pkgs.quickshell} --path ${ctos}/share/ctos/greeter.qml
+    exec ${lib.getExe pkgs.cage} -d -s -- ${panelOnly}
   '';
 
   # The lock screen: the same program in lock mode, in the running session. flock: a second
@@ -200,7 +216,7 @@ in
       general = {
         fontFamily = font;
         animations = "all";
-        monitor = ""; # empty: the screen cage shows
+        monitor = "eDP-1"; # the laptop panel: the lock screen password box appears there
         exitOverride = [ ];
         launchOverride = [ ];
         modes =
