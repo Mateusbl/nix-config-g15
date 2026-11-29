@@ -48,8 +48,10 @@ in
       };
     };
   };
-
-  # One TUI: jjui. Of the two packaged ones (jjui, lazyjj) it covers more of jj (rebase,
+  programs.zsh.initContent = ''
+    source <(COMPLETE=zsh ${pkgs.jujutsu}/bin/jj)
+  '';
+  # One TUI: jjui. Of the two packaged ones (jjui, lazygit) it covers more of jj (rebase,
   # squash, bookmarks, the operation log, revset input) and is more actively developed.
   home.packages = [ pkgs.jjui ];
 
