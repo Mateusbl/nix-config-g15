@@ -792,7 +792,16 @@ Testing happens in **CI** (`.github/workflows/ci.yml`), on every pull request an
 3. Hyprland's own config check (`Hyprland --verify-config`) of the generated `hyprland.lua`
 4. the login screen: the ctOS greeter is started the way greetd starts it (kiosk mode in cage), on a
    headless screen; it must still be running after a few seconds and must have drawn its screen
-5. the full system build, the same `nix build` the laptop runs
+5. the lock screen: ctOS in lock mode on a headless sway (which supports Wayland's session lock
+   like Hyprland); it must stay up and draw its screen
+6. the full system build, the same `nix build` the laptop runs
+
+Updates are tested the same way: every Monday `.github/workflows/update.yml` runs
+`nix flake update`, opens (or refreshes) a pull request called "flake.lock: update inputs" and
+starts CI on it. Merge it when CI is green, then `jj git fetch`, `jj rebase -d main@origin` and
+`nrs` on the laptop. It can also be started by hand from the repository's Actions tab. It needs
+one repository setting: Settings → Actions → General → Workflow permissions → "Allow GitHub
+Actions to create and approve pull requests".
 
 Results show up on the pull request ("Checks") and under the repository's Actions tab.
 
