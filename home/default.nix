@@ -15,6 +15,7 @@
     ./desktop-scripts.nix
     ./desktop-extras.nix
     ./battery-warning.nix
+    ./failed-units.nix
   ];
 
   # The release this home was first set up with; same rule and value as system.stateVersion
