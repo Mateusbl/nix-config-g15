@@ -19,5 +19,6 @@
     ./secrets.nix
     ./hardening.nix
     ./sops.nix
+    ./vm-test.nix
   ];
 }

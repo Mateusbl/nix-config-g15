@@ -27,6 +27,7 @@ modules/nixos/                 shared system modules, one topic per file
   snapshots.nix                daily btrfs snapshots of /home (btrbk)
   secrets.nix                  oo7 as the only Secret Service (+ PAM unlock, portal)
   sops.nix                     sops-nix: decrypts secrets/secrets.yaml at boot (the SSH key)
+  vm-test.nix                  VM-only settings for the throwaway reinstall test (test password, RAM)
   hardening.nix                kernel and network settings that close small leaks
   lib/ctos-src.nix             the pinned ctOS source (login/lock screen and wallpaper)
   nix.nix                      nix settings, flake registry, GC, nh
@@ -444,6 +445,30 @@ original keys, use "Reset All Keys" in the same menu (with Secure Boot off).
 
 After a reinstall (path B) the old keys were erased with the disk while the firmware still has
 them, so repeat this whole section: Setup Mode, enroll the new keys, Secure Boot on.
+
+### D. Test a reinstall in a VM (nothing on the laptop changes)
+
+Before a real reinstall, try it in a virtual machine. disko partitions virtual disks exactly like
+the real one (LUKS, btrfs subvolumes, encrypted swap) and boots this system on them, in a window:
+
+```bash
+nix run .#nixosConfigurations.g15.config.system.build.vmWithDisko
+```
+
+- **It is throwaway.** The VM's disks live in a temporary folder that is deleted when the VM
+  closes, so every run starts from a fresh install and nothing is kept. The first run builds a
+  base disk image in the Nix store; it is unreferenced, so the next clean-up (`nh clean all`, or
+  the automatic weekly one) deletes it.
+- **Passwords inside the VM:** the disk passphrase is `disko` (disko's test passphrase) and the
+  login password for `mateus` is `test`. Both are set only for the VM in `modules/nixos/vm-test.nix`;
+  the real laptop keeps its own.
+- **What it checks:** that the disk layout, encryption, boot and services come up on a fresh disk.
+  `systemctl --failed` inside it shows whether anything broke.
+- **What it does not check:** NVIDIA (there is none in the VM), Secure Boot (the VM boots the kernel
+  directly) and your secrets (the VM has no age key, so the SSH key is not there). The desktop may
+  not start in the VM's basic graphics; if the login screen does not appear, `Ctrl+Alt+F2` in the
+  VM window (or QEMU's View menu) gives a text login.
+- Close the window (or run `poweroff` inside) to end it.
 
 ### After either install
 
