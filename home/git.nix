@@ -1,4 +1,5 @@
 # Git (over SSH; no gh). Identity comes from ./identity.nix, shared with Jujutsu.
+{ config, ... }:
 let
   identity = import ./identity.nix;
 in
@@ -12,6 +13,11 @@ in
       init.defaultBranch = "main";
       pull.rebase = true;
       push.autoSetupRemote = true;
+    };
+    signing = {
+      format = "ssh";
+      key = "${config.home.homeDirectory} /.ssh/id_ed25519.pub";
+      signByDefault = true;
     };
   };
 
