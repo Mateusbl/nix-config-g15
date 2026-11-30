@@ -338,8 +338,9 @@ Every step from a blank USB stick to the finished desktop:
     reboot
     ```
 
-    bootvine asks for the disk passphrase, then the ctOS login screen asks for the password of `mateus` and the password from
-    step 8. Hyprland starts after login. `SUPER + Return` opens a terminal.
+    bootvine asks for the disk passphrase, then the ctOS lock asks for the password of `mateus` (the one
+    from step 8); the desktop loads behind it and is there when it fades out. `SUPER + Return` opens a
+    terminal.
 
 11. **Finish.** Connect to Wi-Fi from the bar (click the icons on the right). Then confirm that
     rebuilding works from the installed system (`nh` is installed now, so the aliases work) and
@@ -768,9 +769,11 @@ Optional: `my.neovim.optional.yazi.enable = true;` adds yazi.nvim on `<leader>y`
   - `POWER`: the power menu
 - Notifications are mako's: popups in the top-right corner, gone after 5 seconds (click one to dismiss it).
 - Bluetooth is on from boot; turn it off in bluetui when you don't need it.
-- Login: greetd runs the ctOS greeter (`modules/nixos/ctos-greeter.nix`), an animated "terminal" login inspired by Watch Dogs' ctOS, in the palette colours, with real information instead of upstream's made-up texts (your name, the machine, NixOS and kernel versions, timezone); its logos are upstream's: it types out a boot sequence, then asks for the password of the first user (`mateus`) and starts Hyprland. After a correct password the screen fades to black (half a second) and stays black until the desktop appears: the text console underneath, which would otherwise flash the boot messages in between, is cleared and its cursor hidden when the login screen starts, and Hyprland's first frames are black too (no logo, no splash text). The lock screen fades the same way when it unlocks. The after-login animation is upstream's current one (a progress bar); the README video in the ctOS repository shows its older ID-card version, which upstream replaced. Instead of a password you can type commands: `help`, `users`, `desktops`, `chusr <name>`, `chdesk <name>`. It runs in cage, a small kiosk compositor, with Quickshell from nixpkgs; the source is pinned to one commit (`modules/nixos/lib/ctos-src.nix`, shared with the wallpaper), so updating it means changing `rev` and `hash` there. If it ever fails to start, `Ctrl+Alt+F2` gives a text login, and `my.ctosGreeter.enable = false;` brings back tuigreet, a text login prompt. After login, home-manager starts the session services (bar, idle, wallpaper, clipboard, ...) with Hyprland and stops them when you log out; there is no UWSM.
+- Login: the ctOS greeter (`modules/nixos/ctos-greeter.nix`), an animated "terminal" login inspired by Watch Dogs' ctOS, in the palette colours, with real information instead of upstream's made-up texts (your name, the machine, NixOS and kernel versions, timezone); its logos are upstream's. It types out a boot sequence, then asks for your password.
+  - **At boot** (`my.ctosGreeter.autologin`, on by default) you log in through the ctOS *lock*: greetd starts Hyprland straight away, and the session's first step puts up the lock and waits until it covers every screen; only then do the bar, wallpaper and other session services start, behind it. After the password the lock fades out and the desktop is simply there: one program owns the screen from the login animation to the desktop, so there is no gap, black screen or console in between. The disk passphrase you type at boot, and then the lock's password, still protect the machine. The keyring (oo7) should unlock with the lock's password (the lock uses the same `login` PAM service as before); if it ever asks for its password separately, set `my.ctosGreeter.autologin = false;` and say so in `docs/questions.md`.
+  - **After logging out**, and with `my.ctosGreeter.autologin = false;`, greetd runs the ctOS login screen itself (in cage). After the password it fades to black until Hyprland's first frame: the text console underneath is cleared and its cursor hidden when the login screen starts, and Hyprland's first frames are black too (no logo, no splash text). Instead of a password you can type commands: `help`, `users`, `desktops`, `chusr <name>`, `chdesk <name>`. It runs in cage, a small kiosk compositor, with Quickshell from nixpkgs; the source is pinned to one commit (`modules/nixos/lib/ctos-src.nix`, shared with the wallpaper), so updating it means changing `rev` and `hash` there. If it ever fails to start, `Ctrl+Alt+F2` gives a text login, and `my.ctosGreeter.enable = false;` brings back tuigreet, a text login prompt. After login, home-manager starts the session services (bar, idle, wallpaper, clipboard, ...) with Hyprland and stops them when you log out; there is no UWSM.
 - Browser: LibreWolf (Firefox with privacy and security settings on by default, uBlock Origin included). It deletes cookies and history when it closes; change that in its Settings → Privacy & Security if you want to stay logged in.
-- The lock screen is ctOS too (`SUPER+L`, `SUPER+Escape`, after 10 idle minutes and before suspend): `ctos-lock`, run by hypridle (`home/lock-idle.nix`), with shorter animations than at login. If it ever froze: `Ctrl+Alt+F2`, log in, run `hyprctl --instance 0 dispatch 'hl.dsp.exec_cmd("ctos-lock")'` (Hyprland lets a new lock screen replace a crashed one), then `Ctrl+Alt+F1`. With `my.ctosGreeter.enable = false;` hyprlock is the lock screen again.
+- The lock screen is ctOS too (`SUPER+L`, `SUPER+Escape`, after 10 idle minutes and before suspend): `ctos-lock`, run by hypridle (`home/lock-idle.nix`), with the full animation, since it is also the login at boot. It fades out when it unlocks. The after-password animation is upstream's current one (a progress bar); the README video in the ctOS repository shows its older ID-card version, which upstream replaced. If it ever froze: `Ctrl+Alt+F2`, log in, run `hyprctl --instance 0 dispatch 'hl.dsp.exec_cmd("ctos-lock")'` (Hyprland lets a new lock screen replace a crashed one), then `Ctrl+Alt+F1`. With `my.ctosGreeter.enable = false;` hyprlock is the lock screen again.
 - Hyprland's own animations match it (`home/hyprland.nix`): short and mechanical, no bounce. Windows grow in from 90% and shrink away, the bar, launcher and notifications slide in from their edge, workspaces slide sideways.
 - The launcher is hyprlauncher (`SUPER+D`, `home/launcher.nix`): apps, plus emoji after `.`, maths after `=` and fonts after `'`. The power menu, the clipboard picker and the window picker use it too. The Hypr tools (launcher, mixer, password prompts, shutdown screen, `hyprsysteminfo`) share one look set from the Stylix palette.
 - Keyboard: US with accents on `AltGr` (right Alt): `AltGr+,` = ç, `AltGr+'` then a vowel = á, `AltGr+~` then a = ã. Plain `'` and `"` still type at once.
@@ -787,7 +790,7 @@ Optional: `my.neovim.optional.yazi.enable = true;` adds yazi.nvim on `<leader>y`
 ## Secrets: oo7
 
 `modules/nixos/secrets.nix` makes [oo7](https://github.com/linux-credentials/oo7) the only Secret
-Service. The keyring unlocks with your login password (greetd's PAM service includes `login`, which has pam_oo7). The CLI is `oo7-cli` (store / lookup /
+Service. The keyring unlocks with your login password: greetd's PAM service and the ctOS lock (which is the login at boot) both use `login`, which has pam_oo7. The CLI is `oo7-cli` (store / lookup /
 search / delete). gnome-keyring is forced off. Verification steps, gaps and the fallback are in
 `docs/oo7-notes.md`.
 
@@ -866,7 +869,7 @@ builds would run out of memory).
   with `sudo`, ICMP redirects and source-routed packets ignored.
 - **Locking before sleep:** suspend waits until the lock screen is really up
   (`inhibit_sleep` in `home/lock-idle.nix`), so the desktop never shows on resume.
-- **Login screen:** runs as its own `greeter` user, Wayland only (no X server behind it).
+- **Login screen:** runs as its own `greeter` user, Wayland only (no X server behind it). At boot greetd logs you in automatically behind the ctOS lock (see Login); the encrypted disk's passphrase and the lock's password are what protect the machine, and a crashed lock leaves Hyprland locked, not open.
 - **CI:** read-only token, GitHub Actions pinned to commits, no credentials left in the checkout.
 - Also: Secure Boot with your own keys (lanzaboote), full-disk encryption (LUKS), nftables
   firewall, rootless Podman, oo7 as the only keyring, and LibreWolf as the browser.

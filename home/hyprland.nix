@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  osConfig,
   ...
 }:
 
@@ -20,6 +21,14 @@
     systemd = {
       enable = true;
       variables = [ "--all" ];
+      # Run in order at Hyprland's start. At boot with autologin, ctos-lock-at-start first puts up
+      # the ctOS lock and waits until it covers every screen (modules/nixos/ctos-greeter.nix), so
+      # the services started next load behind it; in any other session it does nothing. Then the
+      # session services, as home-manager does by default.
+      extraCommands = lib.optional osConfig.my.ctosGreeter.enable "ctos-lock-at-start" ++ [
+        "systemctl --user stop hyprland-session.target"
+        "systemctl --user start hyprland-session.target"
+      ];
     };
 
     settings = {
