@@ -59,6 +59,8 @@ secrets/
   secrets.yaml                 encrypted secrets (sops + age), readable only with the age key
   age-key.txt.age              the age key itself, locked with a passphrase, for reinstalls
 .sops.yaml                     which age key sops encrypts to
+scripts/
+  vm-restore-test.sh           run inside the VM test: restores the SSH key and checks it on GitHub
 docs/                          Neovim docs, devshell contract, jj and oo7 notes, open questions
 ```
 
@@ -274,14 +276,15 @@ Every step from a blank USB stick to the finished desktop:
    key, see [Secrets in the repo](#secrets-in-the-repo-sops-nix)). Both commands ask for the age
    key's passphrase (keep it in a password manager). The first only checks it: it must print the
    `age1…` key that is in `.sops.yaml`. The second writes the key to the new disk, readable by root
-   only.
+   only. It runs `age` inside `sudo` on purpose: piping `age` into `sudo` makes both read the
+   keyboard at once wherever sudo asks for a password, and the passphrase gets split between them.
 
    ```bash
    nix --experimental-features 'nix-command flakes' shell nixpkgs#age --command sh -c 'age --decrypt secrets/age-key.txt.age | age-keygen -y'
    ```
 
    ```bash
-   sudo mkdir -p /mnt/var/lib/sops-nix && nix --experimental-features 'nix-command flakes' shell nixpkgs#age --command age --decrypt secrets/age-key.txt.age | sudo install -m 600 /dev/stdin /mnt/var/lib/sops-nix/key.txt
+   sudo nix --experimental-features 'nix-command flakes' shell nixpkgs#age --command sh -c 'umask 077 && mkdir -p /mnt/var/lib/sops-nix && age --decrypt -o /mnt/var/lib/sops-nix/key.txt secrets/age-key.txt.age'
    ```
 
    ```bash
@@ -465,18 +468,44 @@ nix run .#nixosConfigurations.g15.config.system.build.vmWithDisko
 - **What it checks:** that the disk layout, encryption, boot and services come up on a fresh disk.
   `systemctl --failed` inside it shows whether anything broke.
 - **What it does not check:** NVIDIA (there is none in the VM), Secure Boot (the VM boots the kernel
-  directly) and your secrets (the VM has no age key, so the SSH key is not there). The desktop may
-  not start in the VM's basic graphics; if the login screen does not appear, `Ctrl+Alt+F2` in the
-  VM window (or QEMU's View menu) gives a text login.
+  directly) and your secrets (the VM has no age key, so the SSH key is not set up; test that by hand
+  as below). The desktop may not start in the VM's basic graphics; if the login screen does not
+  appear, `Ctrl+Alt+F2` in the VM window (or QEMU's View menu) gives a text login.
 - Close the window (or run `poweroff` inside) to end it.
+
+**Test the SSH key restore in the VM too.** It is the step a reinstall depends on most: if it
+works on this fresh machine, a real reinstall gets your key back. Start the VM with the repo shared
+into it (NixOS VMs mount the folder in `SHARED_DIR` at `/tmp/shared`; the repo holds only encrypted
+secrets):
+
+```bash
+SHARED_DIR=$PWD nix run .#nixosConfigurations.g15.config.system.build.vmWithDisko
+```
+
+Inside the VM, log in and run the test script (the VM window has no shared clipboard, so a script
+saves typing):
+
+```bash
+bash /tmp/shared/scripts/vm-restore-test.sh
+```
+
+It asks for the age passphrase, then for the SSH key's passphrase, and shows each result: the
+`age1…` key from `.sops.yaml`, the SSH key's fingerprint (the same as `ssh-keygen -lf
+~/.ssh/id_ed25519` on the laptop) and GitHub's `Hi Mateusbl!`. The decrypted keys exist only in the
+VM's home folder and are deleted with it.
 
 ### After either install
 
 - **SSH key:** comes from sops-nix, so it is the same key as before the reinstall. Check with
   `ls -l ~/.ssh/id_ed25519` (a link to `/run/secrets/ssh/id_ed25519`). After path A, or if path B's
-  key step was skipped, `/var/lib/sops-nix/key.txt` is missing: put it back with the same two
-  commands as in path B, step 7, but writing to `/var/lib/sops-nix/key.txt` instead of `/mnt/…`,
-  then `nrs`. The first use of the key in a session asks for its passphrase once.
+  key step was skipped, `/var/lib/sops-nix/key.txt` is missing. Put it back from the repo (sudo
+  asks for your password first, then age for the age passphrase), then `nrs`:
+
+  ```bash
+  sudo nix shell nixpkgs#age --command sh -c 'umask 077 && mkdir -p /var/lib/sops-nix && age --decrypt -o /var/lib/sops-nix/key.txt secrets/age-key.txt.age'
+  ```
+
+  The first use of the key in a session asks for its passphrase once.
 - **Projects:** run `direnv allow` once in each project that has an `.envrc`. `docs/devshell-contract.md`
   lists what a project's devenv must provide for Neovim.
 - **Secrets:** oo7 creates its keyring at the first login. Verification steps are in `docs/oo7-notes.md`.
