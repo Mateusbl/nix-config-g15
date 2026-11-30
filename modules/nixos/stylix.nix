@@ -69,7 +69,7 @@ in
     # the black background.
     cursor = {
       package = pkgs.bibata-cursors;
-      name = "Bibata-Modern-Ice";
+      name = "Bibata-original-Ice";
       size = 24;
     };
 
