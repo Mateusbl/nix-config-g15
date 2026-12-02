@@ -2,7 +2,7 @@
 
 My NixOS flake for a **Dell G15 5511** (Intel TigerLake-H + NVIDIA RTX 3050 Mobile).
 
-- **Desktop:** Hyprland (Lua config), greetd with the animated ctOS login and lock screen (Quickshell), Waybar (bar), mako (notifications), and the Hypr tools wherever one exists: hyprlauncher (launcher), hyprpwcenter (mixer), hyprpolkitagent, hyprshutdown, hypridle/hyprpaper, all on Hyprland's own toolkit (hyprtoolkit). Ghostty and LibreWolf. The only other GTK app is satty (screenshot editor); Bluetooth, Wi-Fi, file dialogs, the PDF viewer and text editing are terminal programs
+- **Desktop:** Hyprland (Lua config), greetd with the animated ctOS login and lock screen (Quickshell), Waybar (bar), mako (notifications), and the Hypr tools wherever one exists: hyprlauncher (launcher), hyprpwcenter (mixer), hyprpolkitagent, hyprshutdown, hypridle/hyprpaper, all on Hyprland's own toolkit (hyprtoolkit). Ghostty and Firefox. The only other GTK app is satty (screenshot editor); Bluetooth, Wi-Fi, file dialogs, the PDF viewer and text editing are terminal programs
 - **Theme:** one ctOS look from boot to desktop, modelled on the ctOS login screen (`modules/nixos/stylix.nix`): pure black with Watch Dogs blue as the only accent, monochrome like ctOS' terminal theme (greys and blues for code; only errors, warnings and success keep red, yellow and green), JetBrains Mono everywhere, square corners and thin 1px frames, a ctOS-style Waybar (segments with thin dividers, the active workspace as a solid blue block), Papirus icons with cyan folders, the Bibata cursor, Terminus on the text console. The wallpaper is ctOS' own, recoloured to the palette at build time; bootvine, the login and lock screen and Hyprland's animations follow the same palette and style
 - **Disks:** declared with [disko](https://github.com/nix-community/disko): LUKS + btrfs, plus encrypted swap used for hibernation
 - **User environment:** home-manager as a NixOS module
@@ -707,7 +707,7 @@ tutorials match.
   tdf (in the terminal), archives → Yazi's extract (7zip), anything else → `xdg-open`. These are
   also the desktop defaults. Directories open in Yazi, `text/plain` in Neovim and PDFs in tdf,
   each in a Ghostty window.
-- **File dialogs:** when an app asks to open or save a file (LibreWolf's upload or download
+- **File dialogs:** when an app asks to open or save a file (Firefox's upload or download
   dialog), Yazi opens in a floating window instead of a GTK dialog
   (xdg-desktop-portal-termfilechooser). Pick a file with `Enter` (several: `Space` first, then
   `Enter`); to save, go to the folder, edit the name in the file it shows, and quit. `q` without
@@ -749,7 +749,7 @@ Optional: `my.neovim.optional.yazi.enable = true;` adds yazi.nvim on `<leader>y`
 - Notifications are mako's: popups in the top-right corner, gone after 5 seconds (click one to dismiss it).
 - Bluetooth is on from boot; turn it off in bluetui when you don't need it.
 - Login: greetd runs the ctOS greeter (`modules/nixos/ctos-greeter.nix`), an animated "terminal" login inspired by Watch Dogs' ctOS, in the palette colours, with real information instead of upstream's made-up texts (your name, the machine, NixOS and kernel versions, timezone); its logos are upstream's: it types out a boot sequence, then asks for the password of the first user (`mateus`) and starts Hyprland. After a correct password the screen fades to black (half a second) and stays black until the desktop appears: the text console underneath, which would otherwise flash the boot messages in between, is cleared and its cursor hidden when the login screen starts, and Hyprland's first frames are black too (no logo, no splash text). The lock screen fades the same way when it unlocks. The after-login animation is upstream's current one (a progress bar); the README video in the ctOS repository shows its older ID-card version, which upstream replaced. Instead of a password you can type commands: `help`, `users`, `desktops`, `chusr <name>`, `chdesk <name>`. It runs in cage, a small kiosk compositor, with Quickshell from nixpkgs; the source is pinned to one commit (`modules/nixos/lib/ctos-src.nix`, shared with the wallpaper), so updating it means changing `rev` and `hash` there. If it ever fails to start, `Ctrl+Alt+F2` gives a text login, and `my.ctosGreeter.enable = false;` brings back tuigreet, a text login prompt. After login, home-manager starts the session services (bar, idle, wallpaper, clipboard, ...) with Hyprland and stops them when you log out; there is no UWSM.
-- Browser: LibreWolf (Firefox with privacy and security settings on by default, uBlock Origin included). It deletes cookies and history when it closes; change that in its Settings → Privacy & Security if you want to stay logged in.
+- Browser: Firefox (`home/session.nix`), with telemetry, studies, Pocket and sponsored content switched off and uBlock Origin installed by policy (Firefox fetches it from addons.mozilla.org and keeps it updated); `about:policies` shows what is set. It keeps cookies and history like a normal Firefox, and Firefox Sync works.
 - The lock screen is ctOS too (`SUPER+L`, `SUPER+Escape`, after 5 idle minutes and before suspend): `ctos-lock`, run by hypridle (`home/lock-idle.nix`), with shorter animations than at login. If it ever froze: `Ctrl+Alt+F2`, log in, run `hyprctl --instance 0 dispatch 'hl.dsp.exec_cmd("ctos-lock")'` (Hyprland lets a new lock screen replace a crashed one), then `Ctrl+Alt+F1`. With `my.ctosGreeter.enable = false;` hyprlock is the lock screen again.
 - Hyprland's own animations match it (`home/hyprland.nix`): short and mechanical, no bounce. Windows grow in from 90% and shrink away, the bar, launcher and notifications slide in from their edge, workspaces slide sideways.
 - The launcher is hyprlauncher (`SUPER+D`, `home/launcher.nix`): apps, plus emoji after `.`, maths after `=` and fonts after `'`. The power menu, the clipboard picker and the window picker use it too. The Hypr tools (launcher, mixer, password prompts, shutdown screen, `hyprsysteminfo`) share one look set from the Stylix palette.
@@ -849,7 +849,7 @@ builds would run out of memory).
 - **Login screen:** runs as its own `greeter` user, Wayland only (no X server behind it).
 - **CI:** read-only token, GitHub Actions pinned to commits, no credentials left in the checkout.
 - Also: Secure Boot with your own keys (lanzaboote), full-disk encryption (LUKS), nftables
-  firewall, rootless Podman, oo7 as the only keyring, and LibreWolf as the browser.
+  firewall, rootless Podman, oo7 as the only keyring, and Firefox with telemetry off and uBlock Origin.
 
 ## Nix builds
 
