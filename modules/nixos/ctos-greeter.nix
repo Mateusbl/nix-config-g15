@@ -130,13 +130,8 @@ let
                   authManager.released = true;
                   authManager._handler.finish();
               }'
-            # Login at boot (ctos-lock-at-start below): once Hyprland confirms the lock covers every
-            # screen (`secure`), the lock creates the file the waiting script watches for.
             substituteInPlace greeter/views/Locker.qml \
-              --replace-fail 'locked: AuthManager.state !== AuthManager.State.Finish' 'locked: !AuthManager.released
-          onSecureChanged: if (secure && Quickshell.env("CTOS_READY_FILE")) Quickshell.execDetached(["${pkgs.coreutils}/bin/touch", Quickshell.env("CTOS_READY_FILE")])' \
-              --replace-fail 'import Quickshell.Wayland' 'import Quickshell
-      import Quickshell.Wayland'
+              --replace-fail 'locked: AuthManager.state !== AuthManager.State.Finish' 'locked: !AuthManager.released'
             substituteInPlace greeter/components/MainLayout.qml \
               --replace-fail '    id: root
       ' '    id: root
@@ -227,31 +222,6 @@ let
     exec ${pkgs.util-linux}/bin/flock -n "''${XDG_RUNTIME_DIR:-/tmp}/ctos-lock.lock" \
       env CTOS_MODE=lockd ${lib.getExe pkgs.quickshell} --path ${ctos}/share/ctos/greeter.qml
   '';
-
-  # Login at boot (my.ctosGreeter.autologin): greetd starts Hyprland straight away with this
-  # marker, and the session's first step (ctos-lock-at-start, run by home/hyprland.nix before any
-  # session service) shows the ctOS lock. You log in there; it fades out onto a desktop that
-  # already loaded behind it. One program owns the screen the whole time, so there is no gap.
-  startLocked = pkgs.writeShellScript "hyprland-start-locked" ''
-    export CTOS_LOCK_AT_START=1
-    exec ${config.programs.hyprland.package}/bin/start-hyprland
-  '';
-
-  # Starts the lock and waits (at most 5 s) until it covers every screen, so the bar and wallpaper
-  # that start next cannot flash before it. Only in a session started by startLocked; elsewhere
-  # (after logging in through the login screen) it does nothing.
-  ctos-lock-at-start = pkgs.writeShellScriptBin "ctos-lock-at-start" ''
-    [ -n "''${CTOS_LOCK_AT_START:-}" ] || exit 0
-    ready="''${XDG_RUNTIME_DIR:-/tmp}/ctos-locked"
-    rm -f "$ready"
-    CTOS_READY_FILE="$ready" ${ctos-lock}/bin/ctos-lock &
-    for _ in {1..50}; do
-      [ -e "$ready" ] && break
-      sleep 0.1
-    done
-    rm -f "$ready"
-    exit 0
-  '';
 in
 {
   options.my.ctosGreeter = {
@@ -263,35 +233,18 @@ in
       default = config.networking.hostName;
       description = "Machine name shown on the login and lock screen.";
     };
-    autologin =
-      lib.mkEnableOption ''
-        logging in at boot through the ctOS lock instead of the login screen: Hyprland starts at
-        once and loads behind the lock, so after the password the desktop is simply there. The disk
-        passphrase at boot and the lock's password still protect the machine. After logging out,
-        the normal login screen appears''
-      // {
-        default = true;
-      };
   };
 
   config = lib.mkIf cfg.enable {
     services.greetd.settings.default_session.command = "${greeter}";
-    # greetd runs this once, when it starts at boot; after a logout it shows default_session.
-    services.greetd.settings.initial_session = lib.mkIf cfg.autologin {
-      user = username;
-      command = "${startLocked}";
-    };
 
-    environment.systemPackages = [
-      ctos-lock
-      ctos-lock-at-start
-    ];
+    environment.systemPackages = [ ctos-lock ];
 
     # For CI's greeter test (.github/workflows/ci.yml), which starts it headless.
     system.build.ctosGreeter = ctos;
 
-    # Read from /etc/ctos/greeter.config.json (the path is fixed upstream). Animations: "all",
-    # "reduced" or "none"; every mode plays all of them.
+    # Read from /etc/ctos/greeter.config.json (the path is fixed upstream). Animation settings
+    # are upstream's: all of them at login, a shorter set when locking ("all", "reduced" or "none").
     environment.etc."ctos/greeter.config.json".text = builtins.toJSON {
       general = {
         fontFamily = font;
@@ -305,10 +258,8 @@ in
             monitor = "";
           })
           // {
-            # "all" too: the lock is also the login at boot (autologin), which should play
-            # the whole sequence.
             lockd = {
-              animations = "all";
+              animations = "reduced";
               monitor = "";
             };
           };
