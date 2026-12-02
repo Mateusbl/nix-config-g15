@@ -1,5 +1,7 @@
-# Lock screen and idle behaviour (hypridle). SUPER+L or SUPER+Escape locks; hypridle dims the
-# screen after 5 minutes, locks after 10, turns the screen off after 11 and suspends after 30.
+# Lock screen and idle behaviour (hypridle). SUPER+L or SUPER+Escape locks. Idle timings follow
+# Fedora's (GNOME's) defaults: the screen dims after 4.5 minutes, locks and turns off at 5, and
+# the laptop suspends after 15, on battery and on the charger. Video players (browser, mpv) hold
+# idle off while they play.
 #
 # The lock screen is ctOS (`ctos-lock`, modules/nixos/ctos-greeter.nix), the same program as the
 # login screen. hyprlock below is the fallback, used only when `my.ctosGreeter.enable = false`;
@@ -79,23 +81,25 @@ in
         after_sleep_cmd = "hyprctl dispatch 'hl.dsp.dpms({ action = \"enable\"})'";
       };
       listener = [
+        # A warning 30 seconds before the screen goes off: it dims.
         {
-          timeout = 300;
+          timeout = 270;
           on-timeout = "brightnessctl -s set 10%";
           on-resume = "brightnessctl -r";
         }
         {
-          timeout = 600;
+          timeout = 300;
           on-timeout = "loginctl lock-session";
         }
+        # A few seconds after locking, so the lock screen is drawn before the screen goes off.
         {
-          timeout = 660;
+          timeout = 305;
           on-timeout = "hyprctl dispatch 'hl.dsp.dpms({ action = \"disable\" })'";
           on-resume = "hyprctl dispatch 'hl.dsp.dpms({ action = \"enable\" })'";
         }
         {
-          timeout = 1800;
-          on-timeout = "systemctl suspend-then-hibernate";
+          timeout = 900;
+          on-timeout = "systemctl suspend";
         }
       ];
     };
