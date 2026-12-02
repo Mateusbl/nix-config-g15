@@ -188,12 +188,11 @@ Every step from a blank USB stick to the finished desktop:
    ping -c 3 nixos.org
    ```
 
-4. **Get the repository.** The first command opens a shell that has `git` and `nom`
-   (nix-output-monitor, which shows the install's build progress in step 7); stay in it until the
-   end: the `system` variable of step 7 also lives only in this shell.
+4. **Get the repository.** The first command opens a shell that has `git`; stay in it until the
+   end.
 
    ```bash
-   nix-shell -p git nix-output-monitor
+   nix-shell -p git
    ```
 
    ```bash
@@ -259,25 +258,17 @@ Every step from a blank USB stick to the finished desktop:
    findmnt -R /mnt
    ```
 
-7. **Install.** `nh` cannot install onto a new disk, so this step uses NixOS's own installer, in
-   two parts: first the system is built onto the new disk with `nom` showing the progress tree
-   (the same one `nh` shows), then `nixos-install` installs it and the boot loader. The build
-   downloads the system and compiles bootvine and lanzaboote, so it takes a while.
+7. **Install.** `nh` cannot install onto a new disk, so this step uses NixOS's own installer,
+   `nixos-install`. It downloads the system and compiles bootvine and lanzaboote, so it takes a
+   while.
 
-   ```bash
-   sudo nix --experimental-features 'nix-command flakes' build .#nixosConfigurations.g15.config.system.build.toplevel --store 'local?root=/mnt&require-sigs=false' --eval-store auto --no-link --log-format internal-json -v |& nom --json
-   ```
-
-   ```bash
-   system=$(nix --experimental-features 'nix-command flakes' eval --raw .#nixosConfigurations.g15.config.system.build.toplevel.outPath)
-   ```
-
-   Put the age key back before installing, so the new system can decrypt its secrets (your SSH
-   key, see [Secrets in the repo](#secrets-in-the-repo-sops-nix)). Both commands ask for the age
-   key's passphrase (keep it in a password manager). The first only checks it: it must print the
-   `age1…` key that is in `.sops.yaml`. The second writes the key to the new disk, readable by root
-   only. It runs `age` inside `sudo` on purpose: piping `age` into `sudo` makes both read the
-   keyboard at once wherever sudo asks for a password, and the passphrase gets split between them.
+   First put the age key back, so the new system can decrypt its secrets (your SSH key, see
+   [Secrets in the repo](#secrets-in-the-repo-sops-nix)). Both commands ask for the age key's
+   passphrase (keep it in a password manager). The first only checks it: it must print the
+   `age1…` key that is in `.sops.yaml`. The second writes the key to the new disk, readable by
+   root only. It runs `age` inside `sudo` on purpose: piping `age` into `sudo` makes both read
+   the keyboard at once wherever sudo asks for a password, and the passphrase gets split between
+   them.
 
    ```bash
    nix --experimental-features 'nix-command flakes' shell nixpkgs#age --command sh -c 'age --decrypt secrets/age-key.txt.age | age-keygen -y'
@@ -287,29 +278,17 @@ Every step from a blank USB stick to the finished desktop:
    sudo nix --experimental-features 'nix-command flakes' shell nixpkgs#age --command sh -c 'umask 077 && mkdir -p /mnt/var/lib/sops-nix && age --decrypt -o /mnt/var/lib/sops-nix/key.txt secrets/age-key.txt.age'
    ```
 
+   Then install:
+
    ```bash
-   sudo nixos-install --system "$system" --no-root-passwd
+   sudo nixos-install --flake .#g15 --no-root-passwd
    ```
 
-   - `--store 'local?root=/mnt…'` puts the built system on the new disk; the USB stick's own
-     store lives in RAM and is too small for it.
-   - `require-sigs=false` applies to that new store only, for this one build. Some files the
-     build needs are already in the USB stick's store, which comes from the ISO image without
-     signatures; copying them to the new disk would otherwise stop with `cannot add path …
-     because it lacks a signature by a trusted key`. Downloads still come over HTTPS from
-     cache.nixos.org, and the installed system checks signatures as usual.
-   - `--eval-store auto` keeps the build recipes (`.drv` files) in the USB stick's store, where
-     `nom` can read them. (Piping `nixos-install` itself into `nom` works too, but then the
-     recipes are only on `/mnt` and `nom` prints `DerivationReadError … does not exist` all the
-     way through.)
-   - `--log-format internal-json -v` makes Nix print machine-readable progress, which
-     `nom --json` draws as a tree. `|&` sends both output streams to `nom`.
-   - The second command looks up the path of what was just built; `nixos-install --system`
-     installs exactly that, without building again.
+   - `nixos-install` builds the system straight onto the new disk (`/mnt`), sets it as the
+     system and installs the boot loader. Files the build needs that are already on the USB
+     stick are copied from it as a trusted source, and downloads come from cache.nixos.org.
    - `--no-root-passwd`: no root password is needed. Your user is an admin through the `wheel`
      group, and step 8 sets its password.
-   - Without `nom`, plain `sudo nixos-install --flake .#g15` does all of this in one step (it
-     then asks for a root password at the end).
 
 8. **Set your own password.** The config sets none on purpose, and without one you cannot log in:
 
