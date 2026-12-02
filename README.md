@@ -188,12 +188,11 @@ Every step from a blank USB stick to the finished desktop:
    ping -c 3 nixos.org
    ```
 
-4. **Get the repository.** The first command opens a shell that has `git` and `nom`
-   (nix-output-monitor, which shows the install's build progress in step 7); stay in it until the
+4. **Get the repository.** The first command opens a shell that has `git`; stay in it until the
    end.
 
    ```bash
-   nix-shell -p git nix-output-monitor
+   nix-shell -p git
    ```
 
    ```bash
@@ -260,8 +259,8 @@ Every step from a blank USB stick to the finished desktop:
    ```
 
 7. **Install.** `nh` cannot install onto a new disk, so this step uses NixOS's own installer,
-   `nixos-install`, with `nom` showing the progress tree (the same one `nh` shows). The build
-   downloads the system and compiles bootvine and lanzaboote, so it takes a while.
+   `nixos-install`. It downloads the system and compiles bootvine and lanzaboote, so it takes a
+   while.
 
    First put the age key back, so the new system can decrypt its secrets (your SSH key, see
    [Secrets in the repo](#secrets-in-the-repo-sops-nix)). Both commands ask for the age key's
@@ -279,31 +278,17 @@ Every step from a blank USB stick to the finished desktop:
    sudo nix --experimental-features 'nix-command flakes' shell nixpkgs#age --command sh -c 'umask 077 && mkdir -p /mnt/var/lib/sops-nix && age --decrypt -o /mnt/var/lib/sops-nix/key.txt secrets/age-key.txt.age'
    ```
 
-   Then write the build recipes into the USB stick's store (this only evaluates, it builds
-   nothing; it prints one path), and install:
+   Then install:
 
    ```bash
-   nix --experimental-features 'nix-command flakes' eval --raw .#nixosConfigurations.g15.config.system.build.toplevel.drvPath
-   ```
-
-   ```bash
-   sudo nixos-install --flake .#g15 --no-root-passwd --log-format internal-json -v |& nom --json
+   sudo nixos-install --flake .#g15 --no-root-passwd
    ```
 
    - `nixos-install` builds the system straight onto the new disk (`/mnt`), sets it as the
      system and installs the boot loader. Files the build needs that are already on the USB
      stick are copied from it as a trusted source, and downloads come from cache.nixos.org.
-   - The `eval` before it is for `nom`: `nixos-install` keeps the build recipes (`.drv` files)
-     only on `/mnt`, but `nom` reads them from the USB stick's store, and without them prints
-     `DerivationReadError … does not exist` all the way through. Evaluating once first puts the
-     same recipes there (same paths), so `nom` finds them.
-   - `--log-format internal-json -v` makes Nix print machine-readable progress (`nixos-install`
-     passes it on to Nix), which `nom --json` draws as a tree. `|&` sends both output streams to
-     `nom`.
    - `--no-root-passwd`: no root password is needed. Your user is an admin through the `wheel`
      group, and step 8 sets its password.
-   - Without `nom`, `sudo nixos-install --flake .#g15 --no-root-passwd` alone does the same,
-     with Nix's plain output.
 
 8. **Set your own password.** The config sets none on purpose, and without one you cannot log in:
 
