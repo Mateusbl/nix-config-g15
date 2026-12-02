@@ -83,16 +83,36 @@
   # playerctld remembers the player you used last, so the keys go to that one.
   services.playerctld.enable = true;
 
+  # Browser: Firefox. Settings live in a profile; policies apply to every profile.
+  programs.firefox = {
+    enable = true;
+    profiles.default = {
+      isDefault = true;
+      # Open/save dialogs through the portal (Yazi, see below) instead of GTK's own dialog.
+      settings."widget.use-xdg-desktop-portal.file-picker" = 1;
+    };
+    # Privacy: no telemetry, studies, sponsored content or Pocket, and uBlock Origin installed
+    # (Firefox fetches it from addons.mozilla.org and keeps it updated).
+    policies = {
+      DisableTelemetry = true;
+      DisableFirefoxStudies = true;
+      DisablePocket = true;
+      FirefoxHome = {
+        SponsoredTopSites = false;
+        SponsoredPocket = false;
+      };
+      ExtensionSettings."uBlock0@raymondhill.net" = {
+        installation_mode = "force_installed";
+        install_url = "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi";
+      };
+    };
+  };
+  stylix.targets.firefox.profileNames = [ "default" ];
+
   # Browser: LibreWolf, Firefox with privacy and security settings on by default (tracking
   # protection, no telemetry, uBlock Origin included). By default it deletes cookies and history
   # when it closes, so you are logged out of sites after a restart; change that in its Settings →
   # Privacy & Security if you prefer. Stylix themes it like it did Firefox.
-  programs.librewolf = {
-    enable = true;
-    # Open/save dialogs through the portal (Yazi, see below) instead of GTK's own dialog.
-    settings."widget.use-xdg-desktop-portal.file-picker" = 1;
-  };
-  stylix.targets.librewolf.profileNames = [ "default" ];
 
   # Open/save dialogs: xdg-desktop-portal-termfilechooser (modules/nixos/desktop.nix) opens Yazi
   # in a floating Ghostty window. Pick a file with Enter (several: select with Space first), or
