@@ -48,20 +48,16 @@ in
     criticalPowerAction = "Hibernate";
   };
 
-  # Lid switch and power button
+  # Lid and power button, as on Fedora: closing the lid suspends (on battery and on the charger;
+  # with an external screen plugged in the laptop keeps running, systemd's default), the power
+  # button suspends, holding it powers off. Plain suspend, no suspend-then-hibernate: waking is
+  # always instant. Hibernation stays available from the power menu and at 5% battery (above).
   services.logind.settings = {
     Login = {
-      HandleLidSwitch = "suspend-then-hibernate";
+      HandleLidSwitch = "suspend";
       HandleLidSwitchExternalPower = "suspend";
       HandlePowerKey = "suspend";
       HandlePowerKeyLongPress = "poweroff";
-    };
-  };
-
-  # Wait 2 hours in RAM-sleep before writing to disk
-  systemd.sleep.settings = {
-    Sleep = {
-      HibernateDelaySec = "2h";
     };
   };
 

@@ -83,6 +83,10 @@
         # If the lock screen ever crashed, a new one may take over the lock (recovery steps in
         # modules/nixos/ctos-greeter.nix) instead of the session staying stuck.
         misc.allow_session_lock_restore = true;
+        # Hyprland's first frames are plain black (Stylix already sets the black background and
+        # turns the logo off); this also drops the small splash text, so the login screen's fade
+        # to black runs straight into the desktop.
+        misc.disable_splash_rendering = true;
       };
 
       # Animations in the style of the ctOS login screen: short and mechanical, fast at the start

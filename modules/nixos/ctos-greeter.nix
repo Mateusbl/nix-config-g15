@@ -203,7 +203,12 @@ let
   # has no home, so Quickshell keeps its cache in ctOS' state dir. Without DISPLAY, Quickshell
   # does not look for an X server, so cage never starts Xwayland. XDG_CURRENT_DESKTOP must be
   # set: ctOS crashes on an unset value after the password and never starts the session.
+  # Before cage starts, the text console under it (VT1, which greetd always uses) is cleared and its
+  # cursor hidden. It still shows the boot messages, and it is what appears for a moment between
+  # ctOS fading out and Hyprland's first frame; cleared, that moment is plain black, so the end of
+  # the login animation runs straight into the desktop. (No error if the console can't be opened.)
   greeter = pkgs.writeShellScript "ctos-greeter" ''
+    printf '\033[2J\033[3J\033[H\033[?25l' 2>/dev/null >/dev/tty || true
     export CTOS_MODE=kiosk
     export XDG_CURRENT_DESKTOP=cage
     export HOME=/var/lib/ctos
