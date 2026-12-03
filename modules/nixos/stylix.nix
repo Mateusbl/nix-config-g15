@@ -15,6 +15,9 @@ let
   # the 0.85-opaque terminal; comments (base03) are deliberately dimmer, at 3.3:1. Selections
   # (base02) are a dark blue-grey, with text on them at 10.7:1.
   palette = {
+    scheme = "ctos";
+    author = "Mateus";
+    variant = "dark";
     base00 = "000000"; # Background: pure black
     base01 = "0d0d0d"; # Lighter background (status bars, popups)
     base02 = "1a2a33"; # Selection background, a dark blue-grey
