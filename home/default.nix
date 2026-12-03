@@ -16,6 +16,7 @@
     ./desktop-extras.nix
     ./battery-warning.nix
     ./failed-units.nix
+    ./editor/zed.nix
   ];
 
   # The release this home was first set up with; same rule and value as system.stateVersion
