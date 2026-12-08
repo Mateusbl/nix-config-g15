@@ -3,17 +3,37 @@
 # fonts from here, so changing it here re-themes everything. The colours are Kanagawa; the
 # shapes follow the ctOS login screen: square corners everywhere (Hyprland, Noctalia, the Hypr tools, GTK in
 # home/session.nix).
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 
 let
   # Kanagawa (by rebelot, after Hokusai's "The Great Wave off Kanagawa"): a dark, muted ink-blue
-  # background, warm paper-white text and soft blues, greens and reds. The scheme file comes from
-  # nixpkgs (base16-schemes), so it needs no copy here; it also carries the scheme's name and
-  # `variant: dark`, which programs like Zed need for their theme files. To try another scheme,
-  # put another file name from `${pkgs.base16-schemes}/share/themes/` here (e.g.
-  # kanagawa-dragon.yaml, the darker variant).
-  scheme = "${pkgs.base16-schemes}/share/themes/kanagawa.yaml";
-  c = config.lib.stylix.colors; # the scheme's colours, as Stylix read them
+  # background, warm paper-white text and soft blues, greens and reds. Copied from nixpkgs'
+  # base16-schemes (share/themes/kanagawa.yaml) rather than read from that file: reading a file
+  # out of a package while evaluating would mean building the package first, which CI's
+  # evaluation step (`nix flake check --no-build`) does not do. The name and `variant` are part of
+  # the scheme; programs like Zed need them for their theme files. For the darker variant, copy
+  # kanagawa-dragon.yaml's colours from the same place.
+  scheme = {
+    scheme = "Kanagawa";
+    author = "Tommaso Laurenzi (https://github.com/rebelot)";
+    variant = "dark";
+    base00 = "1F1F28"; # background
+    base01 = "16161D"; # lighter background (bars, popups)
+    base02 = "223249"; # selection background
+    base03 = "54546D"; # comments
+    base04 = "727169"; # dark foreground
+    base05 = "DCD7BA"; # default text
+    base06 = "C8C093"; # light foreground
+    base07 = "717C7C"; # light background
+    base08 = "C34043"; # red: errors
+    base09 = "FFA066"; # orange: numbers, constants
+    base0A = "C0A36E"; # yellow: warnings
+    base0B = "76946A"; # green: strings, success
+    base0C = "6A9589"; # cyan
+    base0D = "7E9CD8"; # blue: the accent (focus, selection, highlights)
+    base0E = "957FB8"; # purple: keywords
+    base0F = "D27E99"; # pink: embedded / deprecated
+  };
 
   # Wallpaper: ctOS' own (wallpaper v2: a small tesseract in the corner and the barcode strip on
   # the right, the same marks as the login screen), from the same pinned ctOS source as the
@@ -23,7 +43,7 @@ let
   ctosSrc = pkgs.callPackage ./lib/ctos-src.nix { };
   wallpaper = pkgs.runCommand "ctos-wallpaper.png" { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
     magick ${ctosSrc}/extras/wallpapers/wallpaper-v2.png -alpha off -colorspace Gray -auto-level \
-      +level-colors "#${c.base00},#${c.base05}" $out
+      +level-colors "#${scheme.base00},#${scheme.base05}" $out
   '';
 in
 {
