@@ -1,51 +1,29 @@
 # System-wide theme (Stylix). Neovim, Ghostty, Noctalia (bar, notifications, launcher, lock
 # screen, wallpaper), GTK, Hyprland borders, the ctOS login screen, ... all take their colours and
-# fonts from here, so changing it here re-themes everything. The shapes follow the ctOS login
-# screen too: square corners everywhere (Hyprland, Noctalia, the Hypr tools, GTK in
+# fonts from here, so changing it here re-themes everything. The colours are Kanagawa; the
+# shapes follow the ctOS login screen: square corners everywhere (Hyprland, Noctalia, the Hypr tools, GTK in
 # home/session.nix).
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 let
-  # ctOS / Watch Dogs: pure black, neutral greys and white for text, and Watch Dogs' electric
-  # cyan-blue as the highlight colour (base0D, the accent everything uses: active window border,
-  # selected items, the login screen's blocks). Like ctOS' terminal theme (Monoglow) the rest is
-  # monochrome: the colours code uses for numbers, keywords and the like (base09, base0E, base0F)
-  # are greys and blues instead of a rainbow. Only meaning keeps its colour: red for errors,
-  # yellow for warnings, green for success / strings (ctOS' own red and green). Text and accent
-  # colours (base04 to base0F) reach at least 5.9:1 contrast on black, so they stay readable on
-  # the 0.85-opaque terminal; comments (base03) are deliberately dimmer, at 3.3:1. Selections
-  # (base02) are a dark blue-grey, with text on them at 10.7:1.
-  palette = {
-    scheme = "ctos";
-    author = "Mateus";
-    variant = "dark";
-    base00 = "000000"; # Background: pure black
-    base01 = "0d0d0d"; # Lighter background (status bars, popups)
-    base02 = "1a2a33"; # Selection background, a dark blue-grey
-    base03 = "5a6066"; # Comments / invisibles
-    base04 = "8a9095"; # Dark foreground
-    base05 = "d9dcde"; # Default foreground (ctOS' light grey)
-    base06 = "eceeef"; # Light foreground
-    base07 = "ffffff"; # Light background, white
-    base08 = "fc3e38"; # Red (errors), ctOS red
-    base09 = "b8c7d1"; # Numbers, constants: pale blue-grey (was orange)
-    base0A = "ffd84a"; # Yellow (warnings)
-    base0B = "1bfd9c"; # Green (strings, success), ctOS green
-    base0C = "00e5ff"; # Cyan, Watch Dogs cyan
-    base0D = "00b4ff"; # Blue (primary accent / highlights), Watch Dogs blue
-    base0E = "66ccff"; # Keywords: light blue (was purple)
-    base0F = "7f9fb3"; # Embedded / deprecated: steel blue (was teal)
-  };
+  # Kanagawa (by rebelot, after Hokusai's "The Great Wave off Kanagawa"): a dark, muted ink-blue
+  # background, warm paper-white text and soft blues, greens and reds. The scheme file comes from
+  # nixpkgs (base16-schemes), so it needs no copy here; it also carries the scheme's name and
+  # `variant: dark`, which programs like Zed need for their theme files. To try another scheme,
+  # put another file name from `${pkgs.base16-schemes}/share/themes/` here (e.g.
+  # kanagawa-dragon.yaml, the darker variant).
+  scheme = "${pkgs.base16-schemes}/share/themes/kanagawa.yaml";
+  c = config.lib.stylix.colors; # the scheme's colours, as Stylix read them
 
   # Wallpaper: ctOS' own (wallpaper v2: a small tesseract in the corner and the barcode strip on
   # the right, the same marks as the login screen), from the same pinned ctOS source as the
   # login screen (lib/ctos-src.nix). Its greys are stretched to the full range and remapped from
-  # black (base00) to the palette's light grey (base05), so it follows the palette. Built once at
-  # build time; nothing extra in git.
+  # the background (base00) to the text colour (base05), so it follows the colour scheme. Built
+  # once at build time; nothing extra in git.
   ctosSrc = pkgs.callPackage ./lib/ctos-src.nix { };
   wallpaper = pkgs.runCommand "ctos-wallpaper.png" { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
     magick ${ctosSrc}/extras/wallpapers/wallpaper-v2.png -alpha off -colorspace Gray -auto-level \
-      +level-colors "#${palette.base00},#${palette.base05}" $out
+      +level-colors "#${c.base00},#${c.base05}" $out
   '';
 in
 {
@@ -53,7 +31,7 @@ in
     enable = true;
     polarity = "dark";
     image = wallpaper;
-    base16Scheme = palette;
+    base16Scheme = scheme;
 
     # No Qt programs are installed, so no Qt theme (it would pull in qt5ct, qt6ct and Kvantum).
     # The same switch for home-manager is in home/session.nix.
