@@ -1,7 +1,8 @@
-# System-wide theme (Stylix). Neovim, Ghostty, Waybar, mako, GTK, Hyprland borders, the ctOS
-# login/lock screen, ... all take their colours and fonts from here, so changing it here
-# re-themes everything. The shapes follow the ctOS login screen too: square corners everywhere
-# (Hyprland, mako, the Hypr tools, GTK in home/session.nix).
+# System-wide theme (Stylix). Neovim, Ghostty, Noctalia (bar, notifications, launcher, lock
+# screen, wallpaper), GTK, Hyprland borders, the ctOS login screen, ... all take their colours and
+# fonts from here, so changing it here re-themes everything. The shapes follow the ctOS login
+# screen too: square corners everywhere (Hyprland, Noctalia, the Hypr tools, GTK in
+# home/session.nix).
 { pkgs, ... }:
 
 let
@@ -68,7 +69,7 @@ in
       light = "Papirus-Light";
     };
 
-    # One mouse cursor everywhere (Hyprland, Ghostty, LibreWolf, XWayland apps): light, so it stays visible on
+    # One mouse cursor everywhere (Hyprland, Ghostty, Firefox, XWayland apps): light, so it stays visible on
     # the black background.
     cursor = {
       package = pkgs.bibata-cursors;

@@ -16,15 +16,15 @@
     freeMemThreshold = 10;
     freeSwapThreshold = 20;
 
-    # Tell me what was killed (shown by mako through systembus-notify), instead of an app just
+    # Tell me what was killed (shown by Noctalia through systembus-notify), instead of an app just
     # vanishing. This lets any local user send notifications; fine on a single-user laptop.
     enableNotifications = true;
 
     extraArgs = [
       # Never pick the session itself. These are matched against process names.
       "--avoid"
-      "Hyprland|waybar|mako|hyprlauncher|pipewire|wireplumber|oo7-daemon|bootvine|systemd"
-      # Prefer browser tab processes (LibreWolf uses Firefox's names): losing a tab is better than
+      "Hyprland|noctalia|pipewire|wireplumber|oo7-daemon|bootvine|systemd"
+      # Prefer browser tab processes (Firefox's content processes): losing a tab is better than
       # losing the whole browser.
       "--prefer"
       "Web Content|Isolated Web Co"

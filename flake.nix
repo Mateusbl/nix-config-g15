@@ -51,6 +51,15 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Noctalia, the desktop shell (home/noctalia.nix): bar, notifications, launcher, lock screen,
+    # wallpaper, OSD, clipboard, session menu. Its own flake (allowed by the owner) for the
+    # home-manager module that matches the package; compiled locally, built against our nixpkgs,
+    # no Cachix. Fetched with git (pinned to a commit in flake.lock like the others).
+    noctalia = {
+      url = "git+https://github.com/noctalia-dev/noctalia";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =

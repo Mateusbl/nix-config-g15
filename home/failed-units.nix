@@ -1,5 +1,5 @@
 # A notification when services failed: 30 s after the desktop starts, it counts the failed
-# system and user units and, if there are any, shows a critical notification (mako) with the
+# system and user units and, if there are any, shows a critical notification (Noctalia) with the
 # commands that list them. Without it a broken service goes unnoticed until something misbehaves.
 { pkgs, ... }:
 

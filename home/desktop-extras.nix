@@ -1,5 +1,7 @@
-# Optional desktop extras, all off by default. Turn one on in home/default.nix, e.g.
-#   my.desktop.nightLight.enable = true;
+# Optional desktop extras, off by default. Turn one on in home/default.nix, e.g.
+#   my.desktop.screenRecorder.enable = true;
+# (Night light and the colour picker are built into Noctalia: its control center, or
+# `noctalia msg nightlight-toggle` and SUPER+SHIFT+C, home/hyprland.nix.)
 {
   config,
   lib,
@@ -44,40 +46,13 @@ let
 in
 {
   options.my.desktop = {
-    nightLight.enable = lib.mkEnableOption "hyprsunset: warmer screen colours in the evening";
-    colorPicker.enable = lib.mkEnableOption "hyprpicker on SUPER+SHIFT+C (copies the colour)";
     screenRecorder.enable = lib.mkEnableOption "wf-recorder on SUPER+SHIFT+R (region, start/stop)";
   };
 
-  config = lib.mkMerge [
-    (lib.mkIf cfg.nightLight.enable {
-      services.hyprsunset = {
-        enable = true;
-        settings.profile = [
-          {
-            time = "7:00";
-            identity = true; # daytime: no change
-          }
-          {
-            time = "20:00";
-            temperature = 4500;
-          }
-        ];
-      };
-    })
-
-    (lib.mkIf cfg.colorPicker.enable {
-      home.packages = [ pkgs.hyprpicker ];
-      wayland.windowManager.hyprland.settings.bind = [
-        (bind "SUPER + SHIFT + C" ''hl.dsp.exec_cmd("hyprpicker --autocopy")'')
-      ];
-    })
-
-    (lib.mkIf cfg.screenRecorder.enable {
-      home.packages = [ screen-record ];
-      wayland.windowManager.hyprland.settings.bind = [
-        (bind "SUPER + SHIFT + R" ''hl.dsp.exec_cmd("screen-record")'')
-      ];
-    })
-  ];
+  config = lib.mkIf cfg.screenRecorder.enable {
+    home.packages = [ screen-record ];
+    wayland.windowManager.hyprland.settings.bind = [
+      (bind "SUPER + SHIFT + R" ''hl.dsp.exec_cmd("screen-record")'')
+    ];
+  };
 }

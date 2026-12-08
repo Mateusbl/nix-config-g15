@@ -35,7 +35,6 @@
     withUWSM = false;
     xwayland.enable = true;
   };
-  security.pam.services.hyprlock = { };
 
   # Electron apps run natively on Wayland instead of XWayland
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
@@ -65,6 +64,6 @@
   # Removable drives: Yazi's mount plugin (`M`) mounts and ejects them through udisks.
   services.udisks2.enable = true;
   # dconf is a small settings store, not a GUI. home-manager writes the GTK theme settings there
-  # for the two GTK programs that stay (Ghostty, LibreWolf).
+  # for the two GTK programs that stay (Ghostty, Firefox).
   programs.dconf.enable = true;
 }

@@ -13,8 +13,7 @@
     portalPackage = null;
     # Session services without UWSM: when Hyprland starts, home-manager imports the environment
     # into systemd and starts hyprland-session.target, which pulls in graphical-session.target and
-    # with it Waybar, mako, hyprlauncher, hypridle, hyprpaper, cliphist, ...; when Hyprland exits,
-    # it stops them again.
+    # with it Noctalia (home/noctalia.nix); when Hyprland exits, it stops it again.
     # "--all" imports the whole environment (PATH included), as UWSM did, so commands the
     # services run (brightnessctl, hyprctl, ...) are found.
     systemd = {
@@ -80,8 +79,9 @@
           rounding = 0;
         };
 
-        # If the lock screen ever crashed, a new one may take over the lock (recovery steps in
-        # modules/nixos/ctos-greeter.nix) instead of the session staying stuck.
+        # If the lock screen (Noctalia's) ever crashed, a new one may take over the lock instead of
+        # the session staying stuck: from a text console (Ctrl+Alt+F2), restart Noctalia with
+        # `systemctl --user restart noctalia` and lock again.
         misc.allow_session_lock_restore = true;
         # Hyprland's first frames are plain black (Stylix already sets the black background and
         # turns the logo off); this also drops the small splash text, so the login screen's fade
@@ -205,27 +205,13 @@
       # the app's .desktop file; `hyprctl clients` shows it for open windows).
       window_rule = [
         {
-          # Wi-Fi, Bluetooth and file dialogs: terminal apps started with
-          # `ghostty --class=tui.<name>` (home/session.nix, home/bar.nix).
+          # File dialogs and other terminal tools started with `ghostty --class=tui.<name>`
+          # (home/session.nix).
           name = "float-terminal-tools";
           match.class = "^tui\\..*$";
           float = true;
           center = true;
           size = "1000 650";
-        }
-        {
-          # Hypr tools: mixer (from the bar's speaker) and system info.
-          name = "float-hypr-tools";
-          match.class = "^(hyprpwcenter|hyprsysteminfo)$";
-          float = true;
-          center = true;
-          size = "900 600";
-        }
-        {
-          name = "float-screenshot-editor";
-          match.class = "^com\\.gabm\\.satty$";
-          float = true;
-          center = true;
         }
       ];
 
@@ -236,30 +222,37 @@
           inherit (import ./lib/hyprland-bind.nix { inherit lib; }) bindCall bindOpts;
         in
         [
-          # Launchers & session
+          # Launchers & session. Panels and actions are Noctalia's (home/noctalia.nix), reached
+          # through its command line: `noctalia msg <command>`.
           (bindCall "SUPER + Return" ''hl.dsp.exec_cmd("ghostty")'')
           (bindCall "SUPER + Q" "hl.dsp.window.close()")
-          (bindCall "SUPER + M" ''hl.dsp.exec_cmd("hyprshutdown -t 'Logging out...'")'') # log out, apps close first
+          (bindCall "SUPER + M" ''hl.dsp.exec_cmd("noctalia msg session logout")'') # log out
           (bindCall "SUPER + E" ''hl.dsp.exec_cmd("ghostty -e yazi")'') # file manager
-          (bindCall "SUPER + D" ''hl.dsp.exec_cmd("hyprlauncher")'') # launcher (home/launcher.nix)
+          (bindCall "SUPER + D" ''hl.dsp.exec_cmd("noctalia msg panel-toggle launcher")'')
+          (bindCall "SUPER + A" ''hl.dsp.exec_cmd("noctalia msg panel-toggle control-center")'')
+          (bindCall "SUPER + N" ''hl.dsp.exec_cmd("noctalia msg notification-dnd-toggle")'') # do not disturb
           (bindCall "SUPER + V" ''hl.dsp.window.float({ action = "toggle" })'')
           (bindCall "SUPER + F" "hl.dsp.window.fullscreen()")
 
-          # Alt-tab: a list of the windows, most recently used first (desktop-scripts.nix)
-          (bindCall "ALT + Tab" ''hl.dsp.exec_cmd("window-pick")'')
+          # Alt-tab: Noctalia's window switcher, most recently used first; hold ALT, press Tab
+          # to move on, release ALT to switch. SHIFT goes backwards.
+          (bindCall "ALT + Tab" ''hl.dsp.exec_cmd("noctalia msg window-switcher hold")'')
+          (bindCall "ALT + SHIFT + Tab" ''hl.dsp.exec_cmd("noctalia msg window-switcher hold reverse")'')
 
-          # Screenshots: region to clipboard; Shift = region to file; Ctrl = full screen to file
-          (bindCall "Print" ''hl.dsp.exec_cmd("grim -g \"$(slurp)\" - | wl-copy")'')
-          (bindCall "SHIFT + Print" ''hl.dsp.exec_cmd("screenshot region")'')
-          (bindCall "CTRL + Print" ''hl.dsp.exec_cmd("screenshot full")'')
-          # Region opened in an editor (arrows, text, blur) before saving
-          (bindCall "SUPER + Print" ''hl.dsp.exec_cmd("screenshot edit")'')
+          # Screenshots (Noctalia): a region, the whole screen, or a region opened in its
+          # annotation editor (arrows, text, blur) before saving or copying.
+          (bindCall "Print" ''hl.dsp.exec_cmd("noctalia msg screenshot-region")'')
+          (bindCall "CTRL + Print" ''hl.dsp.exec_cmd("noctalia msg screenshot-fullscreen")'')
+          (bindCall "SUPER + Print" ''hl.dsp.exec_cmd("noctalia msg screenshot-annotate")'')
 
-          # Clipboard history
-          (bindCall "SUPER + SHIFT + V" ''hl.dsp.exec_cmd("clipboard-pick")'')
+          # Clipboard history (Noctalia's clipboard panel)
+          (bindCall "SUPER + SHIFT + V" ''hl.dsp.exec_cmd("noctalia msg panel-toggle clipboard")'')
 
-          # Emoji picker: hyprlauncher's emoji search; the chosen one is copied (paste with Ctrl+V)
-          (bindCall "SUPER + period" ''hl.dsp.exec_cmd("hyprlauncher -f unicode")'')
+          # Emoji: the launcher's emoji search; the chosen one is copied (paste with Ctrl+V)
+          (bindCall "SUPER + period" ''hl.dsp.exec_cmd("noctalia msg panel-toggle launcher /emo")'')
+
+          # Colour picker: click anywhere on screen, the colour is copied
+          (bindCall "SUPER + SHIFT + C" ''hl.dsp.exec_cmd("noctalia msg color-pick")'')
 
           # Focus: SUPER + arrows, or SUPER + H/K/J (L is lock, below)
           (bindCall "SUPER + left" ''hl.dsp.focus({ direction = "left" })'')
@@ -275,11 +268,11 @@
           (bindCall "SUPER + SHIFT + L" ''hl.dsp.window.move({ direction = "right" })'')
           (bindCall "SUPER + SHIFT + K" ''hl.dsp.window.move({ direction = "up" })'')
           (bindCall "SUPER + SHIFT + J" ''hl.dsp.window.move({ direction = "down" })'')
-          # Lock (the ctOS lock screen, home/lock-idle.nix) and power
+          # Lock (Noctalia's lock screen; it answers logind's lock request) and power
           (bindCall "SUPER + L" ''hl.dsp.exec_cmd("loginctl lock-session")'')
           (bindCall "SUPER + Escape" ''hl.dsp.exec_cmd("loginctl lock-session")'')
-          # Power menu (lock/suspend/reboot/poweroff/logout); needs an explicit choice.
-          (bindCall "SUPER + SHIFT + Escape" ''hl.dsp.exec_cmd("power-menu")'')
+          # Session menu (lock/suspend/reboot/shutdown/logout); needs an explicit choice.
+          (bindCall "SUPER + SHIFT + Escape" ''hl.dsp.exec_cmd("noctalia msg panel-toggle session")'')
 
           # Resize (repeating)
           (bindOpts "SUPER + CTRL + H" "hl.dsp.window.resize({ x = -40, y = 0, relative = true })" {
@@ -309,36 +302,36 @@
           ]
         ) (lib.range 1 10)
         ++ [
-          # Volume & brightness keys (work when locked, repeat when held). `osd` changes the value
-          # and shows it as a notification with a bar (desktop-scripts.nix).
-          (bindOpts "XF86AudioRaiseVolume" ''hl.dsp.exec_cmd("osd volume-up")'' {
+          # Volume & brightness keys (work when locked, repeat when held): Noctalia changes the
+          # value and shows its on-screen display.
+          (bindOpts "XF86AudioRaiseVolume" ''hl.dsp.exec_cmd("noctalia msg volume-up")'' {
             locked = true;
             repeating = true;
           })
-          (bindOpts "XF86AudioLowerVolume" ''hl.dsp.exec_cmd("osd volume-down")'' {
+          (bindOpts "XF86AudioLowerVolume" ''hl.dsp.exec_cmd("noctalia msg volume-down")'' {
             locked = true;
             repeating = true;
           })
-          (bindOpts "XF86MonBrightnessUp" ''hl.dsp.exec_cmd("osd brightness-up")'' {
+          (bindOpts "XF86MonBrightnessUp" ''hl.dsp.exec_cmd("noctalia msg brightness-up")'' {
             locked = true;
             repeating = true;
           })
-          (bindOpts "XF86MonBrightnessDown" ''hl.dsp.exec_cmd("osd brightness-down")'' {
+          (bindOpts "XF86MonBrightnessDown" ''hl.dsp.exec_cmd("noctalia msg brightness-down")'' {
             locked = true;
             repeating = true;
           })
 
-          # Media keys (go to the last used player, see playerctld in session.nix)
-          (bindOpts "XF86AudioPlay" ''hl.dsp.exec_cmd("playerctl play-pause")'' { locked = true; })
-          (bindOpts "XF86AudioPause" ''hl.dsp.exec_cmd("playerctl play-pause")'' { locked = true; })
-          (bindOpts "XF86AudioNext" ''hl.dsp.exec_cmd("playerctl next")'' { locked = true; })
-          (bindOpts "XF86AudioPrev" ''hl.dsp.exec_cmd("playerctl previous")'' { locked = true; })
+          # Media keys (Noctalia's media control, the player you used last)
+          (bindOpts "XF86AudioPlay" ''hl.dsp.exec_cmd("noctalia msg media toggle")'' { locked = true; })
+          (bindOpts "XF86AudioPause" ''hl.dsp.exec_cmd("noctalia msg media toggle")'' { locked = true; })
+          (bindOpts "XF86AudioNext" ''hl.dsp.exec_cmd("noctalia msg media next")'' { locked = true; })
+          (bindOpts "XF86AudioPrev" ''hl.dsp.exec_cmd("noctalia msg media previous")'' { locked = true; })
 
           # Mute keys
-          (bindOpts "XF86AudioMute" ''hl.dsp.exec_cmd("osd volume-mute")'' {
+          (bindOpts "XF86AudioMute" ''hl.dsp.exec_cmd("noctalia msg volume-mute")'' {
             locked = true;
           })
-          (bindOpts "XF86AudioMicMute" ''hl.dsp.exec_cmd("osd mic-mute")'' {
+          (bindOpts "XF86AudioMicMute" ''hl.dsp.exec_cmd("noctalia msg mic-mute")'' {
             locked = true;
           })
 

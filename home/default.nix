@@ -5,16 +5,13 @@
     ./git.nix
     ./cli.nix
     ./session.nix
-    ./lock-idle.nix
-    ./bar.nix
-    ./launcher.nix
+    ./noctalia.nix # the desktop shell: bar, notifications, launcher, lock, idle, wallpaper
+    ./hyprtoolkit.nix # look of Hyprland's own dialogs (screen-share picker)
     ./hyprland.nix
     ./editor/neovim # nixvim, split into one file per topic
     ./yazi.nix
     ./jujutsu.nix
-    ./desktop-scripts.nix
     ./desktop-extras.nix
-    ./battery-warning.nix
     ./failed-units.nix
     ./editor/zed.nix
   ];

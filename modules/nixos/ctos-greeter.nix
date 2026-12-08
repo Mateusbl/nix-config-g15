@@ -17,14 +17,11 @@
 # normal user (mateus) and starts the first session (Hyprland). Typing commands instead of a
 # password: `help`, `users`, `desktops`, `chusr <name>`, `chdesk <name>`.
 #
-# It is also the lock screen (SUPER+L, SUPER+Escape, idle and suspend): `ctos-lock`, run by
-# hypridle (home/lock-idle.nix).
+# The lock screen is Noctalia's (home/noctalia.nix), not this one.
 #
 # If the login screen ever fails to start: Ctrl+Alt+F2 gives a text login. Setting
-# `my.ctosGreeter.enable = false;` brings back tuigreet and hyprlock, and the previous generation
-# in the boot menu always has the old login screen. If the lock screen ever froze: Ctrl+Alt+F2,
-# log in, run `hyprctl --instance 0 dispatch 'hl.dsp.exec_cmd("ctos-lock")'` to start a new one
-# (Hyprland allows a crashed lock screen to be replaced, home/hyprland.nix), then Ctrl+Alt+F1.
+# `my.ctosGreeter.enable = false;` brings back tuigreet, and the previous generation in the boot
+# menu always has the old login screen.
 {
   config,
   lib,
@@ -216,29 +213,21 @@ let
     exec ${lib.getExe pkgs.cage} -d -s -- ${panelOnly}
   '';
 
-  # The lock screen: the same program in lock mode, in the running session. flock: a second
-  # lock request while already locked does nothing instead of starting a second locker.
-  ctos-lock = pkgs.writeShellScriptBin "ctos-lock" ''
-    exec ${pkgs.util-linux}/bin/flock -n "''${XDG_RUNTIME_DIR:-/tmp}/ctos-lock.lock" \
-      env CTOS_MODE=lockd ${lib.getExe pkgs.quickshell} --path ${ctos}/share/ctos/greeter.qml
-  '';
 in
 {
   options.my.ctosGreeter = {
-    enable = lib.mkEnableOption "the ctOS login and lock screen (tuigreet and hyprlock when off)" // {
+    enable = lib.mkEnableOption "the ctOS login screen (tuigreet when off)" // {
       default = true;
     };
     machine = lib.mkOption {
       type = lib.types.str;
       default = config.networking.hostName;
-      description = "Machine name shown on the login and lock screen.";
+      description = "Machine name shown on the login screen.";
     };
   };
 
   config = lib.mkIf cfg.enable {
     services.greetd.settings.default_session.command = "${greeter}";
-
-    environment.systemPackages = [ ctos-lock ];
 
     # For CI's greeter test (.github/workflows/ci.yml), which starts it headless.
     system.build.ctosGreeter = ctos;
