@@ -865,7 +865,10 @@ Testing happens in **CI** (`.github/workflows/ci.yml`), on every pull request an
 3. Hyprland's own config check (`Hyprland --verify-config`) of the generated `hyprland.lua`
 4. the login screen: the ctOS greeter is started the way greetd starts it (kiosk mode in cage), on a
    headless screen; it must still be running after a few seconds and must have drawn its screen
-5. the full system build, the same `nix build` the laptop runs; it also checks Noctalia's
+5. the desktop shell: Noctalia with the laptop's config, palette and wallpaper on a headless
+   sway (software OpenGL, since the runner has no GPU); it must stay up, report its bar as
+   visible and draw a real screen
+6. the full system build, the same `nix build` the laptop runs; it also checks Noctalia's
    settings with `noctalia config validate`, so a wrong key fails CI
 
 Updates are tested the same way: every Monday `.github/workflows/update.yml` runs
