@@ -405,6 +405,26 @@
         "url": "https://github.com/noctalia-dev/noctalia"
       }
     },
+    "noctalia-greeter": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796575253,
+        "narHash": "sha256-iGC2C2JmUKnvoFNeX9Wsd6p+sx82vVN4kK+ymfNYetQ=",
+        "ref": "refs/heads/main",
+        "rev": "0561e79ee702c628e4facb1b510c8b851da4ca4b",
+        "revCount": 338,
+        "type": "git",
+        "url": "https://github.com/noctalia-dev/noctalia-greeter"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://github.com/noctalia-dev/noctalia-greeter"
+      }
+    },
     "nur": {
       "inputs": {
         "flake-parts": [
@@ -440,6 +460,7 @@
         "nixpkgs": "nixpkgs_2",
         "nixvim": "nixvim",
         "noctalia": "noctalia",
+        "noctalia-greeter": "noctalia-greeter",
         "sops-nix": "sops-nix",
         "stylix": "stylix"
       }

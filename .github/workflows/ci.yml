@@ -4,7 +4,7 @@
 #   1. formatting (nixfmt)
 #   2. `nix flake check`: evaluates the whole NixOS + home-manager configuration
 #   3. Hyprland's own config check of the generated hyprland.lua
-#   4. the login screen (ctOS greeter) starts headless and draws its screen
+#   4. the login screen (noctalia-greeter) starts headless and draws its screen
 #   5. the desktop shell (Noctalia) starts headless with the real config and draws its bar
 #   6. the full system build, the same `nix build` the laptop runs; it also validates Noctalia's
 #      settings (`noctalia config validate`, home/noctalia.nix)
@@ -67,46 +67,55 @@ jobs:
           "$hyprland/bin/Hyprland" --verify-config -c "$lua" 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | tee "$out"
           grep -q "config ok" "$out" || { echo "::error::Hyprland rejected the config"; exit 1; }
 
-      # Starts the login screen (ctOS, modules/nixos/ctos-greeter.nix) the way greetd does, kiosk
-      # mode inside cage, on a headless screen with software rendering. It must still be running
-      # after a few seconds (ctOS quits on errors in its config) and must have drawn a real screen.
-      - name: Login screen starts (ctOS greeter, headless)
+      # The login screen (noctalia-greeter, modules/nixos/greeter.nix) with the config the laptop
+      # gets (Stylix colours, font, cursor, wallpaper), on a headless sway. Its client runs on any
+      # Wayland compositor without greetd; like Noctalia it draws with OpenGL ES, so it gets
+      # Mesa's software renderer (llvmpipe). It must still be running after 12 s and must have
+      # drawn a real screen.
+      - name: Login screen starts (noctalia-greeter, headless)
         run: |
           sys='.#nixosConfigurations.g15'
           build() { nix build --no-link --print-out-paths "$1"; }
-          ctos=$(build "$sys.config.system.build.ctosGreeter")
-          fonts=$(build "$sys.config.system.build.ctosGreeter.fontsConf")
-          conf=$(build "$sys.config.environment.etc.\"ctos/greeter.config.json\".source")
-          qs=$(build "$sys.pkgs.quickshell")
-          cage=$(build "$sys.pkgs.cage")
+          greeter=$(build "$sys.config.services.displayManager.noctalia-greeter.package")
+          config=$(build "$sys.config.system.build.greeterConfig")
+          sessions=$(build "$sys.config.services.displayManager.sessionData.desktops")
+          fonts=$(build "$sys.config.system.build.fontsConf")
+          sway=$(build "$sys.pkgs.sway")
           grim=$(build "$sys.pkgs.grim")
           magick=$(build "$sys.pkgs.imagemagick")
+          mesa=$(build "$sys.pkgs.mesa^out")
+          glvnd=$(build "$sys.pkgs.libglvnd^out")
 
-          # What the NixOS module and its tmpfiles rules create on the laptop.
-          sudo install -Dm644 "$conf" /etc/ctos/greeter.config.json
-          sudo install -d -m 777 /var/lib/ctos
-          echo '{}' > /var/lib/ctos/greeter.state.json
-
-          XDG_RUNTIME_DIR=$(mktemp -d)
-          HOME=$(mktemp -d)
-          chmod 700 "$XDG_RUNTIME_DIR"
-          export XDG_RUNTIME_DIR HOME WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
-            LIBSEAT_BACKEND=noop QT_QUICK_BACKEND=software FONTCONFIG_FILE="$fonts" \
-            CTOS_MODE=kiosk
           work=$(mktemp -d)
-          "$cage/bin/cage" -d -- "$qs/bin/quickshell" --path "$ctos/share/ctos/greeter.qml" > "$work/log" 2>&1 &
-          cage_pid=$!
+          state=$(mktemp -d)
+          cp "$config" "$state/greeter.toml"
+          HOME=$(mktemp -d)
+          XDG_RUNTIME_DIR=$(mktemp -d)
+          chmod 700 "$XDG_RUNTIME_DIR"
+          export HOME XDG_RUNTIME_DIR WLR_BACKENDS=headless WLR_RENDERER=pixman \
+            WLR_LIBINPUT_NO_DEVICES=1 LIBSEAT_BACKEND=noop FONTCONFIG_FILE="$fonts"
+          printf 'output * mode 1920x1080\n' > "$work/sway.conf"
+          "$sway/bin/sway" -c "$work/sway.conf" > "$work/sway.log" 2>&1 &
+          sway_pid=$!
+          sleep 2
+          WAYLAND_DISPLAY=$(find "$XDG_RUNTIME_DIR" -maxdepth 1 -name 'wayland-[0-9]' -printf '%f\n' | head -1)
+          export WAYLAND_DISPLAY
+          env NOCTALIA_GREETER_STATE_DIR="$state" NOCTALIA_GREETER_LOG=stderr \
+            XDG_DATA_DIRS="$sessions/share" \
+            LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe \
+            __EGL_VENDOR_LIBRARY_DIRS="$mesa/share/glvnd/egl_vendor.d" \
+            LD_LIBRARY_PATH="$mesa/lib:$glvnd/lib" \
+            "$greeter/bin/noctalia-greeter" > "$work/log" 2>&1 &
+          greeter_pid=$!
           sleep 12
 
           fail() { echo "::error::$1"; sed 's/\x1b\[[0-9;]*m//g' "$work/log"; exit 1; }
-          kill -0 "$cage_pid" 2>/dev/null || fail "the greeter exited"
-          ! grep -q CRITICAL "$work/log" || fail "the greeter reported a critical error"
-          display=$(find "$XDG_RUNTIME_DIR" -maxdepth 1 -name 'wayland-[0-9]' -printf '%f\n' | head -1)
-          WAYLAND_DISPLAY=$display "$grim/bin/grim" "$work/screen.png"
+          kill -0 "$greeter_pid" 2>/dev/null || fail "the greeter exited"
+          "$grim/bin/grim" "$work/screen.png"
           colours=$("$magick/bin/magick" "$work/screen.png" -format %k info:)
           echo "colours on screen: $colours"
           [ "$colours" -gt 16 ] || fail "the screen is (nearly) blank"
-          kill "$cage_pid"
+          kill "$greeter_pid" "$sway_pid"
 
       # The desktop shell (Noctalia, home/noctalia.nix) with the config, palette and wallpaper the
       # laptop gets, on a headless sway. Noctalia draws with OpenGL ES; the runner has no GPU, so
@@ -121,7 +130,7 @@ jobs:
           noctalia=$(build "$hm.programs.noctalia.package")
           config=$(build "$hm.xdg.configFile.\"noctalia/config.toml\".source")
           palette=$(build "$hm.xdg.configFile.\"noctalia/palettes/stylix.json\".source")
-          fonts=$(build "$sys.config.system.build.ctosGreeter.fontsConf")
+          fonts=$(build "$sys.config.system.build.fontsConf")
           sway=$(build "$sys.pkgs.sway")
           grim=$(build "$sys.pkgs.grim")
           magick=$(build "$sys.pkgs.imagemagick")

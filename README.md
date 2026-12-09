@@ -2,8 +2,8 @@
 
 My NixOS flake for a **Dell G15 5511** (Intel TigerLake-H + NVIDIA RTX 3050 Mobile).
 
-- **Desktop:** Hyprland (Lua config), greetd with the animated ctOS login screen (Quickshell), and the Noctalia shell (`home/noctalia.nix`): bar, notifications, launcher, control center, lock screen, idle, wallpaper, OSD, clipboard history, screenshots with an annotation editor, session menu and password prompts, in one native program (no GTK/Qt). Ghostty and Firefox are the only GTK apps; file dialogs, the PDF viewer and text editing are terminal programs
-- **Theme:** the Kanagawa colour scheme everywhere (`modules/nixos/stylix.nix`, copied from nixpkgs' `base16-schemes/kanagawa.yaml`: dark ink-blue background, warm paper-white text, soft blues, greens and reds), with the shapes of the ctOS login screen: JetBrains Mono everywhere, square corners and thin 1px frames, Noctalia in the palette (Stylix's `noctalia` target), Papirus icons with cyan folders, the Bibata cursor, Terminus on the text console. The wallpaper is ctOS' own, recoloured to the scheme at build time; bootvine, the login and lock screen and Hyprland's animations follow the same scheme and style. To try another scheme, replace the colours in `stylix.nix` (e.g. with `kanagawa-dragon.yaml`'s from nixpkgs' `base16-schemes`, the darker variant)
+- **Desktop:** Hyprland (Lua config), greetd with Noctalia's login screen (noctalia-greeter), and the Noctalia shell (`home/noctalia.nix`): bar, notifications, launcher, control center, lock screen, idle, wallpaper, OSD, clipboard history, screenshots with an annotation editor, session menu and password prompts, in one native program (no GTK/Qt). Ghostty and Firefox are the only GTK apps; file dialogs, the PDF viewer and text editing are terminal programs
+- **Theme:** the Kanagawa colour scheme everywhere (`modules/nixos/stylix.nix`, copied from nixpkgs' `base16-schemes/kanagawa.yaml`: dark ink-blue background, warm paper-white text, soft blues, greens and reds), with the shapes of the ctOS login screen: JetBrains Mono everywhere, square corners and thin 1px frames, Noctalia in the palette (Stylix's `noctalia` target), Papirus icons with cyan folders, the Bibata cursor, Terminus on the text console. The wallpaper is ctOS' own, recoloured to the scheme at build time; bootvine, the login and lock screen and Hyprland's animations follow the same scheme. To try another scheme, replace the colours in `stylix.nix` (e.g. with `kanagawa-dragon.yaml`'s from nixpkgs' `base16-schemes`, the darker variant)
 - **Disks:** declared with [disko](https://github.com/nix-community/disko): LUKS + btrfs, plus encrypted swap used for hibernation
 - **User environment:** home-manager as a NixOS module
 - **Editor:** Neovim (nixvim) set up for Java/Spring, Python (Django, FastAPI) and TypeScript/React/Angular. Project toolchains come from each project's devenv
@@ -29,15 +29,15 @@ modules/nixos/                 shared system modules, one topic per file
   sops.nix                     sops-nix: decrypts secrets/secrets.yaml at boot (the SSH key)
   vm-test.nix                  VM-only settings for the throwaway reinstall test (test password, RAM)
   hardening.nix                kernel and network settings that close small leaks
-  lib/ctos-src.nix             the pinned ctOS source (login screen and wallpaper)
+  lib/ctos-src.nix             the pinned ctOS source (its wallpaper)
   nix.nix                      nix settings, flake registry, GC, nh
   nvidia.nix                   PRIME offload (Intel iGPU + NVIDIA dGPU), open kernel modules
   power-sleep.nix              lid/power key (suspend), hibernate at 5% battery, power profile
   oom.nix                      earlyoom: kills a runaway process before the machine freezes
   performance.nix              sched_ext scheduler, zram memory tuning, BBR networking
   audio-bluetooth.nix          PipeWire, Bluetooth
-  desktop.nix                  greetd (tuigreet as fallback login), Hyprland, portals, udisks
-  ctos-greeter.nix             ctOS login screen: packaged from a pinned commit, coloured from the palette
+  desktop.nix                  Hyprland, portals, udisks
+  greeter.nix                  login screen: noctalia-greeter (greetd), coloured from Stylix
   podman.nix                   rootless Podman with docker compat
   stylix.nix                   theme, fonts, opacity
   users.nix                    user account, zsh, sudo-rs
@@ -314,7 +314,7 @@ Every step from a blank USB stick to the finished desktop:
     reboot
     ```
 
-    bootvine asks for the disk passphrase, then the ctOS login screen asks for the password of `mateus` and the password from
+    bootvine asks for the disk passphrase, then the login screen asks for the password of `mateus` and the password from
     step 8. Hyprland starts after login. `SUPER + Return` opens a terminal.
 
 11. **Finish.** Connect to Wi-Fi from the bar (click the icons on the right). Then confirm that
@@ -742,7 +742,7 @@ Optional: `my.neovim.optional.yazi.enable = true;` adds yazi.nvim on `<leader>y`
 - The bar is Noctalia's (`home/noctalia.nix`): launcher, wallpaper picker and workspaces on the left, the clock in the middle, and on the right media, tray, notifications, clipboard, Wi-Fi, Bluetooth, volume, brightness, battery, the control center and the session menu. Click a widget for its panel; Noctalia's Settings window (from the launcher or the control center) changes the layout at runtime, on top of what `home/noctalia.nix` sets.
 - Notifications are Noctalia's: popups with a history (the bell in the bar).
 - Bluetooth is on from boot; turn it off in the control center when you don't need it.
-- Login: greetd runs the ctOS greeter (`modules/nixos/ctos-greeter.nix`), an animated "terminal" login inspired by Watch Dogs' ctOS, in the palette colours, with real information instead of upstream's made-up texts (your name, the machine, NixOS and kernel versions, timezone); its logos are upstream's: it types out a boot sequence, then asks for the password of the first user (`mateus`) and starts Hyprland. After a correct password the screen fades to black (half a second) and stays black until the desktop appears: the text console underneath, which would otherwise flash the boot messages in between, is cleared and its cursor hidden when the login screen starts, and Hyprland's first frames are black too (no logo, no splash text). The lock screen fades the same way when it unlocks. The after-login animation is upstream's current one (a progress bar); the README video in the ctOS repository shows its older ID-card version, which upstream replaced. Instead of a password you can type commands: `help`, `users`, `desktops`, `chusr <name>`, `chdesk <name>`. It runs in cage, a small kiosk compositor, with Quickshell from nixpkgs; the source is pinned to one commit (`modules/nixos/lib/ctos-src.nix`, shared with the wallpaper), so updating it means changing `rev` and `hash` there. If it ever fails to start, `Ctrl+Alt+F2` gives a text login, and `my.ctosGreeter.enable = false;` brings back tuigreet, a text login prompt. After login, home-manager starts the session services (Noctalia) with Hyprland and stops them when you log out; there is no UWSM.
+- Login: greetd runs noctalia-greeter (`modules/nixos/greeter.nix`), Noctalia's login screen, in its own small compositor. It opens on `mateus` and the Hyprland session (both can be changed on the screen), and has the same colours, font, cursor and wallpaper as the desktop: Stylix has no target for it, so `greeter.nix` sets them from Stylix the same way Stylix sets them for the Noctalia shell. It shows on every screen, and power buttons (suspend, reboot, shut down) sit in a corner. If it ever fails to start, `Ctrl+Alt+F2` gives a text login. After login, home-manager starts the session services (Noctalia) with Hyprland and stops them when you log out; there is no UWSM.
 - Browser: Firefox (`home/session.nix`), with telemetry, studies, Pocket and sponsored content switched off and uBlock Origin installed by policy (Firefox fetches it from addons.mozilla.org and keeps it updated); `about:policies` shows what is set. It keeps cookies and history like a normal Firefox, and Firefox Sync works.
 - The lock screen is Noctalia's (`SUPER+L`, `SUPER+Escape`, after 5 idle minutes and before every suspend): it answers `loginctl lock-session` and locks before the lid or the power button suspends the laptop. It checks your password through the `login` PAM service, the same as the login screen, so the keyring stays unlocked. If it ever froze: `Ctrl+Alt+F2`, log in, run `systemctl --user restart noctalia` (Hyprland lets a new lock screen replace a crashed one), lock again, then `Ctrl+Alt+F1`.
 - Hyprland's own animations match it (`home/hyprland.nix`): short and mechanical, no bounce. Windows grow in from 90% and shrink away, Noctalia's panels slide in from their edge, workspaces slide sideways.
@@ -863,8 +863,8 @@ Testing happens in **CI** (`.github/workflows/ci.yml`), on every pull request an
 1. the nixfmt formatting check
 2. `nix flake check`: evaluates the whole NixOS and home-manager configuration
 3. Hyprland's own config check (`Hyprland --verify-config`) of the generated `hyprland.lua`
-4. the login screen: the ctOS greeter is started the way greetd starts it (kiosk mode in cage), on a
-   headless screen; it must still be running after a few seconds and must have drawn its screen
+4. the login screen: noctalia-greeter with the laptop's config on a headless sway (software
+   OpenGL); it must still be running after a few seconds and must have drawn its screen
 5. the desktop shell: Noctalia with the laptop's config, palette and wallpaper on a headless
    sway (software OpenGL, since the runner has no GPU); it must stay up, report its bar as
    visible and draw a real screen

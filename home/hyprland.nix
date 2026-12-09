@@ -67,7 +67,7 @@
         general = {
           gaps_in = 4;
           gaps_out = 8;
-          # Thin 1px frames like the ctOS login screen's lines: the focused window in the accent
+          # Thin 1px frames like the ctOS look's lines: the focused window in the accent
           # blue (Stylix), the others in the dark selection grey instead of Stylix's lighter one.
           border_size = 1;
           "col.inactive_border" = lib.mkForce "rgb(${config.lib.stylix.colors.base02})";
@@ -89,7 +89,7 @@
         misc.disable_splash_rendering = true;
       };
 
-      # Animations in the style of the ctOS login screen: short and mechanical, fast at the start
+      # Animations in the ctOS style: short and mechanical, fast at the start
       # and settling hard at the end, no bounce. Speed is in tenths of a second (3 = 0.3 s).
       #   hl.curve(name, { type = "bezier", points = { {x1, y1}, {x2, y2} } })
       curve = [

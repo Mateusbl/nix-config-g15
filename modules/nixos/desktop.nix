@@ -1,4 +1,4 @@
-# Login screen, Hyprland, portals.
+# Hyprland, portals, removable drives. (The login screen is modules/nixos/greeter.nix.)
 {
   config,
   lib,
@@ -7,27 +7,8 @@
 }:
 
 {
-  # Login screen: greetd, a small login daemon that runs the greeter as its own unprivileged user.
-  # The greeter is ctOS (modules/nixos/ctos-greeter.nix); tuigreet below, a text login prompt on
-  # the console, is the fallback used when `my.ctosGreeter.enable = false`. It lists the installed
-  # sessions (Hyprland) and remembers the last user and session. Its colours are the console's
-  # 16 colours, which Stylix already sets to the palette, so names like "blue" are base0D.
-  services.greetd = {
-    enable = true;
-    # For the text greeter only: keeps boot messages from drawing over its prompt.
-    useTextGreeter = !config.my.ctosGreeter.enable;
-    settings.default_session.command = lib.mkDefault (
-      lib.concatStringsSep " " [
-        "${pkgs.tuigreet}/bin/tuigreet"
-        "--time"
-        "--remember"
-        "--remember-session"
-        "--asterisks"
-        "--sessions ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions"
-        "--theme 'border=blue;text=white;prompt=cyan;time=blue;action=blue;button=cyan;container=black;input=white'"
-      ]
-    );
-  };
+  # Login screen: greetd runs noctalia-greeter (modules/nixos/greeter.nix), which lists the
+  # installed sessions. Ctrl+Alt+F2 still gives a plain text login.
 
   programs.hyprland = {
     enable = true;

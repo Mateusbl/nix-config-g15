@@ -60,6 +60,13 @@
       url = "git+https://github.com/noctalia-dev/noctalia";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Noctalia's login screen for greetd (modules/nixos/greeter.nix). Same project and rules as
+    # the shell above: own flake, built locally against our nixpkgs, no Cachix.
+    noctalia-greeter = {
+      url = "git+https://github.com/noctalia-dev/noctalia-greeter";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
