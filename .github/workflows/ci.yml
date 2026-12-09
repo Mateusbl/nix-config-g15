@@ -3,7 +3,7 @@
 #
 #   1. formatting (nixfmt)
 #   2. `nix flake check`: evaluates the whole NixOS + home-manager configuration
-#   3. Hyprland's own config check of the generated hyprland.lua
+#   3. Umbriel's own check of the generated config.toml (`umbriel config validate`)
 #   4. the login screen (noctalia-greeter) starts headless and draws its screen
 #   5. the desktop shell (Noctalia) starts headless with the real config and draws its bar
 #   6. the full system build, the same `nix build` the laptop runs; it also validates Noctalia's
@@ -56,16 +56,17 @@ jobs:
       - name: Evaluate the flake and the whole system
         run: nix flake check --no-build
 
-      - name: Hyprland config check
+      # Umbriel reads its config only when it starts, so the generated config.toml (home/umbriel.nix)
+      # is checked here with Umbriel's own validator; any error or warning (an unknown key, a wrong
+      # action name, a bad value) fails the step.
+      - name: Umbriel config check
         run: |
-          hm='.#nixosConfigurations.g15.config.home-manager.users.mateus'
-          lua=$(nix build --no-link --print-out-paths "$hm.xdg.configFile.\"hypr/hyprland.lua\".source")
-          hyprland=$(nix build --no-link --print-out-paths '.#nixosConfigurations.g15.pkgs.hyprland^out')
+          sys='.#nixosConfigurations.g15.config'
+          toml=$(nix build --no-link --print-out-paths "$sys.home-manager.users.mateus.xdg.configFile.\"umbriel/config.toml\".source")
+          umbriel=$(nix build --no-link --print-out-paths "$sys.programs.umbriel.package")
           XDG_RUNTIME_DIR=$(mktemp -d)
           export XDG_RUNTIME_DIR
-          out=$(mktemp)
-          "$hyprland/bin/Hyprland" --verify-config -c "$lua" 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | tee "$out"
-          grep -q "config ok" "$out" || { echo "::error::Hyprland rejected the config"; exit 1; }
+          "$umbriel/bin/umbriel" config validate -c "$toml" || { echo "::error::Umbriel rejected the config"; exit 1; }
 
       # The login screen (noctalia-greeter, modules/nixos/greeter.nix) with the config the laptop
       # gets (Stylix colours, font, cursor, wallpaper), on a headless sway. Its client runs on any

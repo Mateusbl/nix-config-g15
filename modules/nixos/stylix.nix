@@ -1,7 +1,8 @@
 # System-wide theme (Stylix). Neovim, Ghostty, Noctalia (bar, notifications, launcher, lock
-# screen, wallpaper), GTK, Hyprland borders, the login screen, ... all take their colours and
-# fonts from here, so changing it here re-themes everything. The colours are Kanagawa; the
-# shapes keep the ctOS look: square corners everywhere (Hyprland, Noctalia, the Hypr tools, GTK in
+# screen, wallpaper), GTK, Umbriel's borders and Luciole (both through Noctalia), the login
+# screen, ... all take their colours and fonts from here, so changing it here re-themes
+# everything. The colours are Kanagawa; the
+# shapes keep the ctOS look: square corners everywhere (Umbriel, Noctalia, GTK in
 # home/session.nix).
 { pkgs, ... }:
 
@@ -56,7 +57,7 @@ in
     # The same switch for home-manager is in home/session.nix.
     targets.qt.enable = false;
 
-    # Icons for the launcher, the tray, notifications and Yazi. Without an icon theme they fall
+    # Icons for the launcher, the tray, notifications and Luciole. Without an icon theme they fall
     # back to whatever generic icons happen to be installed. Papirus with its folders recoloured
     # cyan (the package's own `color` option), the closest of its colours to the accent.
     icons = {
@@ -66,7 +67,7 @@ in
       light = "Papirus-Light";
     };
 
-    # One mouse cursor everywhere (Hyprland, Ghostty, Firefox, XWayland apps): light, so it stays visible on
+    # One mouse cursor everywhere (Umbriel, Ghostty, Firefox, XWayland apps): light, so it stays visible on
     # the black background.
     cursor = {
       package = pkgs.bibata-cursors;

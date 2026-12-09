@@ -1,27 +1,16 @@
-# Desktop session pieces: default apps, terminal, media keys, browser, file dialogs, XDG folders.
+# Desktop session pieces: default apps, terminal, browser, XDG folders.
 # The bar, notifications, launcher, lock screen, idle, wallpaper, clipboard history and password
 # prompts are Noctalia (home/noctalia.nix).
 #
-# Apps without a Noctalia panel are terminal programs (Bluetooth, file dialogs, text editor, PDF
-# viewer), opened in a Ghostty window. The terminal ones get an app id starting with `tui.`
-# (`ghostty --class=tui.<name>`), so one rule in hyprland.nix floats them all.
+# Apps without a Noctalia program are terminal programs (text editor, PDF viewer), opened in a
+# Ghostty window. Small terminal tools get an app id starting with `tui.`
+# (`ghostty --class=tui.<name>`), so one rule in home/umbriel.nix floats them all.
 { config, pkgs, ... }:
 
 {
-  # Default apps: Yazi for folders, Neovim for plain text, tdf for PDFs, each in a Ghostty window.
-  # They are terminal programs, so "open folder" / "open file" requests from other apps (a
-  # browser's "show in folder") need a desktop entry that starts them inside a terminal.
-  xdg.desktopEntries.yazi-ghostty = {
-    name = "Yazi";
-    genericName = "File Manager";
-    icon = "system-file-manager";
-    exec = "ghostty -e yazi %f";
-    mimeType = [ "inode/directory" ];
-    categories = [
-      "System"
-      "FileManager"
-    ];
-  };
+  # Default apps: Neovim for plain text, tdf for PDFs, each in a Ghostty window (folders open in
+  # Luciole, home/luciole.nix). They are terminal programs, so "open file" requests from other
+  # apps need a desktop entry that starts them inside a terminal.
   xdg.desktopEntries.tdf-ghostty = {
     name = "tdf";
     genericName = "PDF Viewer";
@@ -48,7 +37,6 @@
   xdg.mimeApps = {
     enable = true;
     defaultApplications = {
-      "inode/directory" = "yazi-ghostty.desktop";
       "text/plain" = "nvim-ghostty.desktop";
     };
   };
@@ -72,7 +60,7 @@
     enable = true;
     profiles.default = {
       isDefault = true;
-      # Open/save dialogs through the portal (Yazi, see below) instead of GTK's own dialog.
+      # Open/save dialogs through the portal (Luciole, home/luciole.nix) instead of GTK's own.
       settings."widget.use-xdg-desktop-portal.file-picker" = 1;
     };
     # Privacy: no telemetry, studies, sponsored content or Pocket, and uBlock Origin installed
@@ -92,17 +80,6 @@
     };
   };
   stylix.targets.firefox.profileNames = [ "default" ];
-
-  # Open/save dialogs: xdg-desktop-portal-termfilechooser (modules/nixos/desktop.nix) opens Yazi
-  # in a floating Ghostty window. Pick a file with Enter (several: select with Space first), or
-  # for "save", move to the folder and edit the suggested name in the file it shows, then quit.
-  # `q` without choosing cancels.
-  xdg.configFile."xdg-desktop-portal-termfilechooser/config".text = ''
-    [filechooser]
-    cmd=${pkgs.xdg-desktop-portal-termfilechooser}/share/xdg-desktop-portal-termfilechooser/yazi-wrapper.sh
-    default_dir=${config.home.homeDirectory}
-    env=TERMCMD=ghostty --class=tui.filechooser -e
-  '';
 
   # Stylix's Qt theme is off: no Qt programs are installed (same switch in modules/nixos/stylix.nix).
   stylix.targets.qt.enable = false;

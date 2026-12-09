@@ -5,12 +5,13 @@
 # cliphist, hyprpolkitagent and the small desktop scripts.
 #
 # Native C++ drawn with cairo/pango: no GTK, no Qt. It runs as a session service (started and
-# stopped with Hyprland). Keys for it are in home/hyprland.nix (`noctalia msg ...`); its
+# stopped with Umbriel). Keys for it are in home/umbriel.nix (`noctalia msg ...`); its
 # Settings window changes things at runtime on top of what is set here.
 #
 # Colours, font, opacity and wallpaper come from Stylix (its `noctalia` target, on automatically):
 # the palette becomes a custom Noctalia palette and the ctOS wallpaper (modules/nixos/stylix.nix)
-# is the default wallpaper.
+# is the default wallpaper. Noctalia passes that palette on to Umbriel's borders and to Luciole
+# through its built-in templates (below).
 { inputs, ... }:
 
 {
@@ -56,6 +57,17 @@
             enabled = true;
           };
         };
+      };
+
+      # Built-in templates: Noctalia writes its palette (Stylix's) for these programs and they reload
+      # it by themselves: ~/.config/umbriel/noctalia.toml (window borders, the overview; included
+      # by home/umbriel.nix) and ~/.config/luciole/colors.toml (the file manager).
+      theme.templates = {
+        enable_builtin_templates = true;
+        builtin_ids = [
+          "umbriel"
+          "luciole"
+        ];
       };
 
       # Low-battery notifications at 20%, then (fixed) critical at 5% and 2%. UPower hibernates

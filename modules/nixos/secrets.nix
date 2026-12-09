@@ -15,14 +15,9 @@
   systemd.user.services.oo7-daemon.aliases = [ "dbus-org.freedesktop.secrets.service" ];
 
   # Which portal implements each interface is chosen per desktop. oo7-portal declares itself
-  # for GNOME only, so the Secret portal (used by sandboxed apps) is assigned explicitly. This
-  # file replaces Hyprland's own hyprland-portals.conf ("hyprland;gtk"), so the default line is
-  # repeated, without gtk: there is no GTK portal (modules/nixos/desktop.nix, which also
-  # assigns the file chooser).
-  xdg.portal.config.hyprland = {
-    default = [ "hyprland" ];
-    "org.freedesktop.impl.portal.Secret" = [ "oo7-portal" ];
-  };
+  # for GNOME only, so the Secret portal (used by sandboxed apps) is assigned explicitly, in the
+  # Umbriel session's portal file (the rest of that file is in modules/nixos/desktop.nix).
+  xdg.portal.config.umbriel."org.freedesktop.impl.portal.Secret" = [ "oo7-portal" ];
 
   # oo7 must be the only provider: two daemons fight over the same D-Bus name.
   # mkForce, so no other module (e.g. a desktop environment) can turn gnome-keyring on.

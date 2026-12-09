@@ -2,8 +2,8 @@
 
 My NixOS flake for a **Dell G15 5511** (Intel TigerLake-H + NVIDIA RTX 3050 Mobile).
 
-- **Desktop:** Hyprland (Lua config), greetd with Noctalia's login screen (noctalia-greeter), and the Noctalia shell (`home/noctalia.nix`): bar, notifications, launcher, control center, lock screen, idle, wallpaper, OSD, clipboard history, screenshots with an annotation editor, session menu and password prompts, in one native program (no GTK/Qt). Ghostty and Firefox are the only GTK apps; file dialogs, the PDF viewer and text editing are terminal programs
-- **Theme:** the Kanagawa colour scheme everywhere (`modules/nixos/stylix.nix`, copied from nixpkgs' `base16-schemes/kanagawa.yaml`: dark ink-blue background, warm paper-white text, soft blues, greens and reds), with the shapes of the ctOS login screen: JetBrains Mono everywhere, square corners and thin 1px frames, Noctalia in the palette (Stylix's `noctalia` target), Papirus icons with cyan folders, the Bibata cursor, Terminus on the text console. The wallpaper is ctOS' own, recoloured to the scheme at build time; bootvine, the login and lock screen and Hyprland's animations follow the same scheme. To try another scheme, replace the colours in `stylix.nix` (e.g. with `kanagawa-dragon.yaml`'s from nixpkgs' `base16-schemes`, the darker variant)
+- **Desktop:** the Noctalia stack, all native programs (no GTK/Qt): the Umbriel compositor (`home/umbriel.nix`), greetd with Noctalia's login screen (noctalia-greeter), the Luciole file manager, which is also every app's open/save dialog (`home/luciole.nix`), and the Noctalia shell (`home/noctalia.nix`): bar, notifications, launcher, control center, lock screen, idle, wallpaper, OSD, clipboard history, screenshots with an annotation editor, session menu and password prompts, in one program. Ghostty and Firefox are the only GTK apps; the PDF viewer and text editing are terminal programs
+- **Theme:** the Kanagawa colour scheme everywhere (`modules/nixos/stylix.nix`, copied from nixpkgs' `base16-schemes/kanagawa.yaml`: dark ink-blue background, warm paper-white text, soft blues, greens and reds), with the shapes of the ctOS login screen: JetBrains Mono everywhere, square corners and thin 1px frames, Noctalia in the palette (Stylix's `noctalia` target), Papirus icons with cyan folders, the Bibata cursor, Terminus on the text console. The wallpaper is ctOS' own, recoloured to the scheme at build time; bootvine, the login and lock screen, Umbriel's window frames and Luciole follow the same scheme (the last two through Noctalia's templates). To try another scheme, replace the colours in `stylix.nix` (e.g. with `kanagawa-dragon.yaml`'s from nixpkgs' `base16-schemes`, the darker variant)
 - **Disks:** declared with [disko](https://github.com/nix-community/disko): LUKS + btrfs, plus encrypted swap used for hibernation
 - **User environment:** home-manager as a NixOS module
 - **Editor:** Neovim (nixvim) set up for Java/Spring, Python (Django, FastAPI) and TypeScript/React/Angular. Project toolchains come from each project's devenv
@@ -36,18 +36,17 @@ modules/nixos/                 shared system modules, one topic per file
   oom.nix                      earlyoom: kills a runaway process before the machine freezes
   performance.nix              sched_ext scheduler, zram memory tuning, BBR networking
   audio-bluetooth.nix          PipeWire, Bluetooth
-  desktop.nix                  Hyprland, portals, udisks
+  desktop.nix                  Umbriel (compositor + login session), portals, udisks
   greeter.nix                  login screen: noctalia-greeter (greetd), coloured from Stylix
   podman.nix                   rootless Podman with docker compat
   stylix.nix                   theme, fonts, opacity
   users.nix                    user account, zsh, sudo-rs
 home/                          home-manager modules, one topic per file
-  shell.nix  git.nix  cli.nix  session.nix  hyprland.nix
+  shell.nix  git.nix  cli.nix  session.nix
+  umbriel.nix                  Umbriel compositor: keys, keyboard/touchpad, laptop screen, window rules
   noctalia.nix                 Noctalia shell: bar, notifications, launcher, lock, idle, wallpaper, OSD
-  hyprtoolkit.nix              look of Hyprland's own dialogs (screen-share picker)
-  lib/hyprland-bind.nix        helpers for Hyprland key bindings (used by hyprland.nix, desktop-extras.nix)
   editor/neovim/               nixvim, one file per topic (see the Editor section)
-  yazi.nix                     Yazi file manager
+  luciole.nix                  Luciole file manager (also the open/save dialog), file viewers
   identity.nix                 name + email, shared by git.nix and jujutsu.nix
   jujutsu.nix                  jj (colocated with git), jjui, SSH agent
   desktop-extras.nix           optional: screen recorder
@@ -315,7 +314,7 @@ Every step from a blank USB stick to the finished desktop:
     ```
 
     bootvine asks for the disk passphrase, then the login screen asks for the password of `mateus` and the password from
-    step 8. Hyprland starts after login. `SUPER + Return` opens a terminal.
+    step 8. Umbriel starts after login. `SUPER + Return` opens a terminal.
 
 11. **Finish.** Connect to Wi-Fi from the bar (click the icons on the right). Then confirm that
     rebuilding works from the installed system (`nh` is installed now, so the aliases work) and
@@ -523,7 +522,7 @@ Nothing is throttled to save battery: the panel stays at 120 Hz and Wi-Fi power 
 
 `modules/nixos/oom.nix` runs earlyoom. When less than 10% of RAM is available and less than 20% of swap
 is free, it ends the biggest process (SIGTERM, then SIGKILL at half those values) instead of letting the
-desktop freeze. It avoids the session (Hyprland, Noctalia, PipeWire, oo7, ...), prefers browser tab
+desktop freeze. It avoids the session (Umbriel, Noctalia, PipeWire, oo7, ...), prefers browser tab
 processes, and sends a desktop notification naming what it killed.
 
 ## Disks (disko)
@@ -694,33 +693,31 @@ my.neovim.languages.python.testRunner = "django"; # default "pytest"
 my.neovim.optional.http.enable = true;            # also: database
 ```
 
-## Files: Yazi
+## Files: Luciole
 
-`home/yazi.nix` sets up [Yazi](https://yazi-rs.github.io) with its **default keymap**, so
-tutorials match.
-- **Start it:** `y` in zsh (cds to Yazi's last folder when you quit with `q`), or
-  `SUPER+E` (opens it in Ghostty). It is the only file manager.
-- **Openers:** text and code → `$EDITOR` (Neovim), images → imv, audio/video → mpv, PDF →
-  tdf (in the terminal), archives → Yazi's extract (7zip), anything else → `xdg-open`. These are
-  also the desktop defaults. Directories open in Yazi, `text/plain` in Neovim and PDFs in tdf,
-  each in a Ghostty window.
+`home/luciole.nix` installs [Luciole](https://github.com/noctalia-dev/luciole), the Noctalia
+project's file manager (native, no GTK/Qt). It is the only file manager.
+- **Start it:** `SUPER+E`, or `luciole <folder>` in a terminal. Folders opened from other apps
+  (a browser's "show in folder") open in it too.
 - **File dialogs:** when an app asks to open or save a file (Firefox's upload or download
-  dialog), Yazi opens in a floating window instead of a GTK dialog
-  (xdg-desktop-portal-termfilechooser). Pick a file with `Enter` (several: `Space` first, then
-  `Enter`); to save, go to the folder, edit the name in the file it shows, and quit. `q` without
-  choosing cancels.
-- **Previews:** images (kitty graphics protocol, native in Ghostty), video, PDF, archives,
-  SVG, JSON, Markdown and code. The tools come with nixpkgs' Yazi wrapper.
-- **Plugins** (from nixpkgs `yaziPlugins`): git status signs, mount (`M`, also for USB
-  drives), chmod (`c m`). These keys are unused in Yazi's defaults.
-- **Help:** Yazi's live help is `~` or `<F1>`. To debug the setup, run `ya env`.
-
-Optional: `my.neovim.optional.yazi.enable = true;` adds yazi.nvim on `<leader>y` in Neovim.
+  dialog), a Luciole window opens instead of a GTK dialog (Luciole is registered as the
+  file-chooser portal in `modules/nixos/desktop.nix`).
+- **Drives:** USB drives and SD cards show in the sidebar; click to mount, eject from their menu
+  (through udisks).
+- **Opening files:** double-click uses the desktop defaults: images → imv, audio/video → mpv,
+  PDF → tdf (in a terminal), text → Neovim (in a terminal). Archives open like folders.
+- **Settings:** its Settings window; they are saved to `~/.config/luciole/settings.toml`.
+  Colours come from Noctalia (its Luciole template writes `~/.config/luciole/colors.toml`).
 
 ## Desktop keys and helpers
 
 | Key | Does |
 | --- | --- |
+| `SUPER+Return` | terminal (Ghostty) |
+| `SUPER+E` | file manager (Luciole) |
+| `SUPER+Q` | close the window |
+| `SUPER+V` / `SUPER+F` | float the window / fullscreen |
+| `SUPER+O` | overview of all workspaces (Umbriel); a four-finger swipe up also opens it |
 | `SUPER+D` | launcher (Noctalia): apps; `/calc`, `/emo`, `/win`, `/wall`, `/session` switch to maths, emoji, windows, wallpapers, session actions |
 | `SUPER+A` | control center (Noctalia): volume, Wi-Fi, Bluetooth, brightness, power profile, night light, media |
 | `ALT+Tab` | window switcher (Noctalia), most recently used first: hold `ALT`, press `Tab` to move on, release to switch; `SHIFT` goes backwards |
@@ -728,6 +725,8 @@ Optional: `my.neovim.optional.yazi.enable = true;` adds yazi.nvim on `<leader>y`
 | three-finger swipe left/right | previous / next workspace |
 | `SUPER+L` / `SUPER+Escape` | lock (Noctalia's lock screen) |
 | `SUPER` + arrows, or `SUPER+H/J/K` | focus the window left / down / up / right; with `SHIFT` (and `H/J/K/L`), move it |
+| `SUPER+CTRL+H/L` / `SUPER+CTRL+K/J` | narrower / wider, shorter / taller (repeats while held) |
+| `SUPER`+drag / `SUPER`+right-drag | move a window / resize a tiled one (floating windows resize from their edges) |
 | `SUPER+SHIFT+Escape` | session menu (Noctalia): lock, suspend, reboot, shut down, log out. Nothing happens unless you pick one |
 | `Print` / `Ctrl+Print` | screenshot of a region / of the whole screen (Noctalia) |
 | `SUPER+Print` | region opened in Noctalia's annotation editor (arrows, text, blur) before saving or copying |
@@ -738,19 +737,20 @@ Optional: `my.neovim.optional.yazi.enable = true;` adds yazi.nvim on `<leader>y`
 | `XF86AudioPlay/Next/Prev` | media control (Noctalia), sent to the last used player |
 | Volume / brightness / mute keys | change the value; Noctalia shows it on screen |
 | `SUPER+M` | log out |
+| `SUPER+CTRL+Escape` | when a game or remote desktop has taken every key: give them back to the desktop (press again to undo) |
 
 - The bar is Noctalia's (`home/noctalia.nix`): launcher, wallpaper picker and workspaces on the left, the clock in the middle, and on the right media, tray, notifications, clipboard, Wi-Fi, Bluetooth, volume, brightness, battery, the control center and the session menu. Click a widget for its panel; Noctalia's Settings window (from the launcher or the control center) changes the layout at runtime, on top of what `home/noctalia.nix` sets.
 - Notifications are Noctalia's: popups with a history (the bell in the bar).
 - Bluetooth is on from boot; turn it off in the control center when you don't need it.
-- Login: greetd runs noctalia-greeter (`modules/nixos/greeter.nix`), Noctalia's login screen, in its own small compositor. It opens on `mateus` and the Hyprland session (both can be changed on the screen), and has the same colours, font, cursor and wallpaper as the desktop: Stylix has no target for it, so `greeter.nix` sets them from Stylix the same way Stylix sets them for the Noctalia shell. It shows on every screen, and power buttons (suspend, reboot, shut down) sit in a corner. If it ever fails to start, `Ctrl+Alt+F2` gives a text login. After login, home-manager starts the session services (Noctalia) with Hyprland and stops them when you log out; there is no UWSM.
+- Login: greetd runs noctalia-greeter (`modules/nixos/greeter.nix`), Noctalia's login screen, in its own small compositor. It opens on `mateus` and the Umbriel session (both can be changed on the screen), and has the same colours, font, cursor and wallpaper as the desktop: Stylix has no target for it, so `greeter.nix` sets them from Stylix the same way Stylix sets them for the Noctalia shell. It shows on every screen, and power buttons (suspend, reboot, shut down) sit in a corner. If it ever fails to start, `Ctrl+Alt+F2` gives a text login. After login, Umbriel runs as a systemd user service (`umbriel.service`) that starts the session services (Noctalia, the portals) and stops them when you log out.
 - Browser: Firefox (`home/session.nix`), with telemetry, studies, Pocket and sponsored content switched off and uBlock Origin installed by policy (Firefox fetches it from addons.mozilla.org and keeps it updated); `about:policies` shows what is set. It keeps cookies and history like a normal Firefox, and Firefox Sync works.
-- The lock screen is Noctalia's (`SUPER+L`, `SUPER+Escape`, after 5 idle minutes and before every suspend): it answers `loginctl lock-session` and locks before the lid or the power button suspends the laptop. It checks your password through the `login` PAM service, the same as the login screen, so the keyring stays unlocked. If it ever froze: `Ctrl+Alt+F2`, log in, run `systemctl --user restart noctalia` (Hyprland lets a new lock screen replace a crashed one), lock again, then `Ctrl+Alt+F1`.
-- Hyprland's own animations match it (`home/hyprland.nix`): short and mechanical, no bounce. Windows grow in from 90% and shrink away, Noctalia's panels slide in from their edge, workspaces slide sideways.
+- The lock screen is Noctalia's (`SUPER+L`, `SUPER+Escape`, after 5 idle minutes and before every suspend): it answers `loginctl lock-session` and locks before the lid or the power button suspends the laptop. It checks your password through the `login` PAM service, the same as the login screen, so the keyring stays unlocked. If it ever froze: `Ctrl+Alt+F2`, log in, run `systemctl --user restart noctalia` (a new lock screen can take over from a crashed one), lock again, then `Ctrl+Alt+F1`.
+- The compositor is Umbriel (`home/umbriel.nix`, written to `~/.config/umbriel/config.toml`). Windows tile by splitting the space of the focused one (`layout.mode = "dwindle"`; Umbriel's own default, a scrolling strip of columns, is `"scrolling"`), with 1px frames, square corners and Umbriel's default animations. Its window-frame colours come from Noctalia's Umbriel template (`~/.config/umbriel/noctalia.toml`). `umbriel config validate` checks the config by hand; `umbriel windows` lists open windows and their app ids.
 - Keyboard: US with accents on `AltGr` (right Alt): `AltGr+,` = ç, `AltGr+'` then a vowel = á, `AltGr+~` then a = ã. Plain `'` and `"` still type at once.
-- Monitors: two modes, switched by Hyprland by itself when you plug or unplug a screen (`monitor` in `home/hyprland.nix`). Laptop only: the panel at 1920x1080 and 120 Hz. HDMI plugged in: the panel stays on, the external screen goes to its left at its highest refresh rate. The panel is never switched off, so the laptop is always usable. With a screen plugged in, closing the lid does not suspend (systemd treats that as docked); unplug first, or use the session menu.
-- Terminal tools started as `ghostty --class=tui.<name>` (file dialogs) float centred instead of tiling (`window_rule` in `home/hyprland.nix`).
+- Monitors (`output` in `home/umbriel.nix`): the panel at 1920x1080 and 120 Hz, its workspaces side by side (so the three-finger swipe is sideways). A screen plugged in (HDMI, USB-C) turns on at its preferred mode, placed to the right of the panel; `umbriel outputs` lists names and modes. When it is unplugged, its windows move to the panel. The panel is never switched off, so the laptop is always usable. With a screen plugged in, closing the lid does not suspend (systemd treats that as docked); unplug first, or use the session menu.
+- Terminal tools started as `ghostty --class=tui.<name>` float centred instead of tiling, and so does Noctalia's Settings window (`window_rule` in `home/umbriel.nix`).
 - Password prompts for apps that need administrator rights come from Noctalia (`shell.polkit_agent`).
-- Portals: Hyprland's own portal handles screenshots, screen sharing and global shortcuts (assigned by name in `modules/nixos/desktop.nix`); open/save dialogs are Yazi.
+- Portals (`modules/nixos/desktop.nix`): Umbriel's own portal handles screenshots, screen sharing (with its own window/screen picker) and global shortcuts; open/save dialogs are Luciole; secrets are oo7. There is no GTK portal.
 - No Qt theme and no `nvidia-settings`: nothing installed uses Qt, and `nvidia-smi` shows the GPU's state in a terminal.
 - Night light is in Noctalia's control center (or `noctalia msg nightlight-toggle`).
 - Optional, off by default, in `home/desktop-extras.nix`: `my.desktop.screenRecorder.enable`, wf-recorder on `SUPER+SHIFT+R`. It records a region and encodes on the CPU, so it works with the NVIDIA hybrid setup.
@@ -862,7 +862,8 @@ Testing happens in **CI** (`.github/workflows/ci.yml`), on every pull request an
 
 1. the nixfmt formatting check
 2. `nix flake check`: evaluates the whole NixOS and home-manager configuration
-3. Hyprland's own config check (`Hyprland --verify-config`) of the generated `hyprland.lua`
+3. Umbriel's own check (`umbriel config validate`) of the generated `config.toml`: an unknown key,
+   a wrong action name or a bad value fails CI
 4. the login screen: noctalia-greeter with the laptop's config on a headless sway (software
    OpenGL); it must still be running after a few seconds and must have drawn its screen
 5. the desktop shell: Noctalia with the laptop's config, palette and wallpaper on a headless

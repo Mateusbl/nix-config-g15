@@ -29,7 +29,7 @@ in
     settings = {
       # The session and the account the login opens with (the session name is the "Name" in
       # its .desktop file; `noctalia-greeter sessions` lists them).
-      session.default = "Hyprland";
+      session.default = "Umbriel";
       user.default = username;
 
       appearance = {

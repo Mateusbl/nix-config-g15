@@ -6,10 +6,9 @@
     ./cli.nix
     ./session.nix
     ./noctalia.nix # the desktop shell: bar, notifications, launcher, lock, idle, wallpaper
-    ./hyprtoolkit.nix # look of Hyprland's own dialogs (screen-share picker)
-    ./hyprland.nix
+    ./umbriel.nix # the compositor: keys, input, screens, window rules
     ./editor/neovim # nixvim, split into one file per topic
-    ./yazi.nix
+    ./luciole.nix # file manager and open/save dialogs
     ./jujutsu.nix
     ./desktop-extras.nix
     ./failed-units.nix

@@ -67,6 +67,26 @@
       url = "git+https://github.com/noctalia-dev/noctalia-greeter";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Umbriel, the Wayland compositor (modules/nixos/desktop.nix, home/umbriel.nix), and its
+    # portal for screenshots, screen sharing and global shortcuts. Same project and rules as above.
+    # The portal is listed here only so it is fetched with git like the rest and built against our
+    # nixpkgs; Umbriel's flake is told to use this one.
+    umbriel = {
+      url = "git+https://github.com/noctalia-dev/umbriel";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.xdg-desktop-portal-umbriel.follows = "xdg-desktop-portal-umbriel";
+    };
+    xdg-desktop-portal-umbriel = {
+      url = "git+https://github.com/noctalia-dev/xdg-desktop-portal-umbriel";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # Luciole, the file manager and the apps' open/save dialog (home/luciole.nix). Same rules.
+    luciole = {
+      url = "git+https://github.com/noctalia-dev/luciole";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =

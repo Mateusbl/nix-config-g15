@@ -1,7 +1,7 @@
 # Optional desktop extras, off by default. Turn one on in home/default.nix, e.g.
 #   my.desktop.screenRecorder.enable = true;
 # (Night light and the colour picker are built into Noctalia: its control center, or
-# `noctalia msg nightlight-toggle` and SUPER+SHIFT+C, home/hyprland.nix.)
+# `noctalia msg nightlight-toggle` and Super+Shift+C, home/umbriel.nix.)
 {
   config,
   lib,
@@ -12,11 +12,8 @@
 let
   cfg = config.my.desktop;
 
-  # Hyprland key binding in the Lua config format (shared helper, home/lib/hyprland-bind.nix).
-  bind = (import ./lib/hyprland-bind.nix { inherit lib; }).bindCall;
-
   # Start/stop screen recording of a region. wf-recorder captures through the compositor
-  # (Hyprland renders on the Intel iGPU, which drives the panel), and encodes with the CPU
+  # (Umbriel renders on the Intel iGPU, which drives the panel), and encodes with the CPU
   # (libx264) by default: that works regardless of the NVIDIA PRIME offload setup, which
   # GPU encoders (gpu-screen-recorder with NVENC) would have to be configured for.
   screen-record = pkgs.writeShellApplication {
@@ -51,8 +48,10 @@ in
 
   config = lib.mkIf cfg.screenRecorder.enable {
     home.packages = [ screen-record ];
-    wayland.windowManager.hyprland.settings.bind = [
-      (bind "SUPER + SHIFT + R" ''hl.dsp.exec_cmd("screen-record")'')
-    ];
+    # Added to Umbriel's key table (home/umbriel.nix).
+    programs.umbriel.settings.keybinds."Mod+Shift+R" = {
+      action = "spawn screen-record";
+      repeat = false;
+    };
   };
 }

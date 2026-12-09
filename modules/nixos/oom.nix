@@ -23,7 +23,7 @@
     extraArgs = [
       # Never pick the session itself. These are matched against process names.
       "--avoid"
-      "Hyprland|noctalia|pipewire|wireplumber|oo7-daemon|bootvine|systemd"
+      "umbriel|noctalia|pipewire|wireplumber|oo7-daemon|bootvine|systemd"
       # Prefer browser tab processes (Firefox's content processes): losing a tab is better than
       # losing the whole browser.
       "--prefer"
