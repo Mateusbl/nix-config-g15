@@ -38,8 +38,9 @@ let
   # Wallpaper: Hokusai's "The Great Wave off Kanagawa" (c. 1831, public domain; the Wikimedia
   # Commons scan "The_Great_Wave_off_Kanagawa.jpg"), turned into a night scene: the cloud bank
   # dimmed to a moonlit grey, the opening in the clouds and the sky in the scheme's ink blues
-  # (base01 to base02) with a moon, the spray as stars, and the wave tinted by moonlight. Cropped
-  # to 16:9 and scaled to 1920x1080, the size of both screens, so nothing is scaled at runtime. It is
+  # (base01 to base02) with a moon, the spray as stars, and the wave tinted by moonlight. The whole
+  # print is kept: it is scaled to the screens' height (1080) and centred on a 1920x1080 canvas of
+  # the background ink (base00), like a framed picture, so nothing is scaled at runtime. It is
   # stored finished in the repo (assets/wallpapers/), so nothing is downloaded or processed while
   # building. It does not follow the colour scheme by itself: a new scheme needs a new image.
   wallpaper = ../../assets/wallpapers/great-wave-night.jpg;
