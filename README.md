@@ -284,7 +284,7 @@ Every step from a blank USB stick to the finished desktop:
    ```
 
    ```bash
-   sudo nix --experimental-features 'nix-command flakes' build .#nixosConfigurations.g15.config.system.build.toplevel --store /mnt --eval-store auto --extra-substituters 'auto?trusted=1' --max-jobs 2 --cores 6 --no-link --log-format internal-json -v |& nom --json
+   sudo nix --experimental-features 'nix-command flakes' build .#nixosConfigurations.g15.config.system.build.toplevel --store /mnt --eval-store auto --max-jobs 2 --cores 6 --no-link --log-format internal-json -v |& nom --json
    ```
 
    The third installs exactly that build (nothing is built again) and the boot loader:
@@ -299,11 +299,6 @@ Every step from a blank USB stick to the finished desktop:
      nom can read them. Piping `nixos-install` itself into nom also installs, but its recipes
      end up only on `/mnt`, and nom then prints `DerivationReadError … does not exist` the whole
      way through.
-   - `--extra-substituters 'auto?trusted=1'` copies packages the USB stick already has (from the
-     live ISO) instead of downloading them again, which saves bandwidth. `nixos-install` does the
-     same by itself. "Trusted" skips the signature check for that one source only, the USB
-     stick's own store, which you already trust by booting it; downloads from cache.nixos.org are
-     still checked.
    - `--max-jobs 2 --cores 6`: at most 2 packages built at once, 6 compiler threads each. Without
      it Nix uses every thread for every build, and compiling Noctalia, Umbriel, Luciole, the
      greeter and bootvine together runs out of RAM (the USB stick has no swap). Only the
