@@ -69,8 +69,8 @@ in
         prefer_no_csd = true;
       };
 
-      # Windows tile like before: each new one splits the space of the focused one (dwindle).
-      # Umbriel's own default is a scrolling strip of columns ("scrolling").
+      # Workspaces 1-3 tile: each new window splits the space of the focused one (dwindle).
+      # Workspaces 4-10 are a scrolling strip of columns (see `workspace` below).
       layout = {
         mode = "dwindle";
         gap = 6;
@@ -99,13 +99,40 @@ in
         };
       };
 
-      # The built-in panel at 1920x1080 and 120 Hz (also on battery), its workspaces side by side
-      # so a sideways swipe moves between them. Any other screen (HDMI, USB-C) needs no section:
-      # Umbriel turns it on at its preferred mode and places it to the right.
-      output.eDP-1 = {
-        mode = "1920x1080@120";
-        workspace_axis = "horizontal";
-      };
+      # Which layout each workspace number uses, on every screen. Rules by `index` apply to whatever
+      # workspace sits at that position; they never create one. `workspace-set-layout` changes the
+      # current workspace by hand until the next login.
+      workspace = map (n: {
+        index = n;
+        layout.mode = "scrolling";
+      }) (lib.range 4 10);
+
+      # Screens. Umbriel has no "left of" setting: every screen gets a fixed position in logical
+      # pixels. The external screen (1920x1080) sits at x = 0 and the laptop panel right after it,
+      # at x = 1920, so the external one is on the left. Without an external screen the panel is
+      # alone and the offset does not matter.
+      output = {
+        # The built-in panel at 1920x1080 and 120 Hz (also on battery), its workspaces side by
+        # side so a sideways swipe moves between them.
+        eDP-1 = {
+          mode = "1920x1080@120";
+          position = [
+            1920
+            0
+          ];
+          workspace_axis = "horizontal";
+        };
+      }
+      # The external screen, on whichever port it is plugged into (HDMI or USB-C), at its highest
+      # refresh rate. `umbriel outputs` shows the port names. A monitor wider than 1920 needs the
+      # panel's x above changed to its width.
+      // lib.genAttrs [ "HDMI-A-1" "HDMI-A-2" "DP-1" "DP-2" "DP-3" ] (_: {
+        mode = "highest_refresh";
+        position = [
+          0
+          0
+        ];
+      });
 
       # Small utility windows float in the middle of the screen instead of being tiled like an
       # editor or a browser. `app_id` is a regular expression on the window's app id
