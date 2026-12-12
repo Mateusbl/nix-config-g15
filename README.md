@@ -109,18 +109,15 @@ the machine was installed with, so modules keep defaults that match the data alr
    If they are missing, stop here and use path B: the new system would not find its disks.
 
 3. **Try it without touching the boot menu.** `nh` is not installed yet, so `nix-shell` fetches it
-   just for this command. The `NIX_CONFIG` part turns on flakes in case they are still off, and
-   limits the build to 2 packages at once with 6 compiler threads each: the current system doesn't
-   have this config's limits yet (`modules/nixos/nix.nix`), and compiling Noctalia, Umbriel,
-   Luciole, the greeter and bootvine all at full width runs out of RAM.
+   just for this command (the `NIX_CONFIG` part turns on flakes in case they are still off).
    `test` activates the new system until the next reboot, so a plain reboot brings the old one back:
 
    ```bash
-   NIX_CONFIG=$'experimental-features = nix-command flakes\nmax-jobs = 2\ncores = 6' nix-shell -p nh --run "nh os test -H g15 ."
+   NIX_CONFIG="experimental-features = nix-command flakes" nix-shell -p nh --run "nh os test -H g15 ."
    ```
 
    `nh` shows which packages change and asks for your password itself. Without `nh`, the same
-   step is `sudo nixos-rebuild test --flake .#g15 --max-jobs 2 --cores 6`.
+   step is `sudo nixos-rebuild test --flake .#g15`.
 
 4. Log out and back in at the login screen, so the new session services start. Look around: the bar, the
    launcher (`SUPER+D`), a terminal, sound, Wi-Fi. Two quick checks for things you cannot see:
@@ -309,8 +306,8 @@ Every step from a blank USB stick to the finished desktop:
      still checked.
    - `--max-jobs 2 --cores 6`: at most 2 packages built at once, 6 compiler threads each. Without
      it Nix uses every thread for every build, and compiling Noctalia, Umbriel, Luciole, the
-     greeter and bootvine together runs out of RAM (the USB stick has no swap). The installed
-     system has the same limits (`modules/nixos/nix.nix`).
+     greeter and bootvine together runs out of RAM (the USB stick has no swap). Only the
+     install is limited: later builds with `nh` (`nrt`, `nrs`) run at full width.
    - `--log-format internal-json -v` makes Nix print its progress as data, which `nom --json`
      draws as a tree; `|&` sends both outputs, where the progress goes, through the pipe.
    - If the build stops (network, a failed build), run it again: it continues where it stopped.

@@ -21,14 +21,6 @@
       # store. Root is always allowed.
       allowed-users = [ "@wheel" ];
 
-      # Limit how much is compiled at once. By default Nix runs one build per CPU thread, each also
-      # using every thread; with Noctalia, its greeter, Umbriel and Luciole (C++, over 1 GB per
-      # compiler) and bootvine (Rust) all compiled here, that is more than 16 GB of RAM and the
-      # build gets OOM-killed. 2 packages at once x 6 threads each = at most ~12 compilers.
-      # Slower, but the build finishes and the desktop stays usable.
-      max-jobs = 2;
-      cores = 6;
-
       # To add a cache on purpose, use `extra-substituters` + `extra-trusted-public-keys`
       # here, never via a flake's own nixConfig.
     };
