@@ -255,9 +255,9 @@ Every step from a blank USB stick to the finished desktop:
    ```
 
 7. **Install.** `nh` cannot install onto a new disk, so this step uses NixOS's own installer,
-   `nixos-install`, with its output shown by nom (nix-output-monitor: a live tree of what is
-   downloading and compiling, the same view `nh` gives later). It downloads the system and
-   compiles bootvine and lanzaboote, so it takes a while.
+   `nixos-install`, with the build shown by nom (nix-output-monitor: a live tree of what is
+   downloading and compiling, the same view `nh` gives later). The build downloads the system
+   and compiles bootvine and lanzaboote, so it takes a while.
 
    First put the age key back, so the new system can decrypt its secrets (your SSH key, see
    [Secrets in the repo](#secrets-in-the-repo-sops-nix)). Both commands ask for the age key's
@@ -275,23 +275,40 @@ Every step from a blank USB stick to the finished desktop:
    sudo nix --experimental-features 'nix-command flakes' shell nixpkgs#age --command sh -c 'umask 077 && mkdir -p /mnt/var/lib/sops-nix && age --decrypt -o /mnt/var/lib/sops-nix/key.txt secrets/age-key.txt.age'
    ```
 
-   Then install. The first command opens a shell with nom in it (the live USB does not have it);
-   the second runs the installer inside that shell:
+   Then install, in three commands. The first opens a shell with nom in it (the live USB does not
+   have it); run the other two inside that shell. The second builds the system onto the new disk
+   and shows it in nom:
 
    ```bash
    nix --experimental-features 'nix-command flakes' shell nixpkgs#nix-output-monitor
    ```
 
    ```bash
-   sudo nixos-install --flake .#g15 --no-root-passwd --log-format internal-json -v |& nom --json
+   sudo nix --experimental-features 'nix-command flakes' build .#nixosConfigurations.g15.config.system.build.toplevel --store /mnt --eval-store auto --extra-substituters 'auto?trusted=1' --no-link --log-format internal-json -v |& nom --json
    ```
 
-   - `nixos-install` builds the system straight onto the new disk (`/mnt`), sets it as the
-     system and installs the boot loader. Files the build needs that are already on the USB
-     stick are copied from it as a trusted source, and downloads come from cache.nixos.org.
-   - `--log-format internal-json -v |& nom --json`: `nixos-install` passes these flags to its
-     build, which then writes its progress as data, and nom draws it (`|&` sends both outputs,
-     where the progress goes, through the pipe). Its other messages pass through unchanged.
+   The third installs exactly that build (nothing is built again) and the boot loader:
+
+   ```bash
+   sudo nixos-install --system "$(nix --experimental-features 'nix-command flakes' eval --raw .#nixosConfigurations.g15.config.system.build.toplevel.outPath)" --no-root-passwd
+   ```
+
+   - `--store /mnt` puts the built system on the new disk; the USB stick's own store lives in
+     RAM and is too small for it.
+   - `--eval-store auto` keeps the build recipes (`.drv` files) in the USB stick's store, where
+     nom can read them. Piping `nixos-install` itself into nom also installs, but its recipes
+     end up only on `/mnt`, and nom then prints `DerivationReadError … does not exist` the whole
+     way through.
+   - `--extra-substituters 'auto?trusted=1'` copies packages the USB stick already has (from the
+     live ISO) instead of downloading them again, which saves bandwidth. `nixos-install` does the
+     same by itself. "Trusted" skips the signature check for that one source only, the USB
+     stick's own store, which you already trust by booting it; downloads from cache.nixos.org are
+     still checked.
+   - `--log-format internal-json -v` makes Nix print its progress as data, which `nom --json`
+     draws as a tree; `|&` sends both outputs, where the progress goes, through the pipe.
+   - If the build stops (network, a failed build), run it again: it continues where it stopped.
+   - Without nom, plain `sudo nixos-install --flake .#g15 --no-root-passwd` does the same in one
+     step, with Nix's plain output.
    - `--no-root-passwd`: no root password is needed. Your user is an admin through the `wheel`
      group, and step 8 sets its password.
 
@@ -345,11 +362,11 @@ Every step from a blank USB stick to the finished desktop:
 
 If something goes wrong:
 
-- **disko or `nixos-install` stops with an error:** nothing is bootable yet, but both can simply be
+- **disko, the build or `nixos-install` stops with an error:** nothing is bootable yet, but each can simply be
   run again from the same terminal after fixing the cause.
 - **The new system does not boot or you cannot log in:** boot the USB stick again, repeat steps 3
   to 5, then mount the installed system without formatting (`--mode mount` instead of
-  `--mode destroy,format,mount` in the command of step 6). After that, `nixos-install` and
+  `--mode destroy,format,mount` in the command of step 6). After that, the build, `nixos-install` and
   `nixos-enter` from steps 7 and 8 work again.
 
 ### C. Turn on Secure Boot (after path A or B)
@@ -870,7 +887,10 @@ locally.
 ## Testing
 
 Testing happens in **CI** (`.github/workflows/ci.yml`), on every pull request and every push to
-`main`. Changes go through a pull request, and it is merged only when CI passes. CI runs:
+`main`. Changes go through a pull request, and it is merged only when CI passes. When only
+documentation changed (any `*.md` file, `docs/`, `LICENSE`), CI still reports, but skips the
+build and tests below: nothing the system is built from changed. Anything else, or a run started
+by hand from the Actions tab, gets all of it. CI runs:
 
 1. the nixfmt formatting check
 2. `nix flake check`: evaluates the whole NixOS and home-manager configuration
