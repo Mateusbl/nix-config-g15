@@ -75,15 +75,4 @@
       battery.warning_threshold = 20;
     };
   };
-
-  # A memory ceiling for the shell. earlyoom never picks Noctalia (modules/nixos/oom.nix), so if
-  # it leaks, earlyoom kills Firefox, editors and builds instead, one after another. With a
-  # ceiling, the kernel ends only Noctalia when it passes 1.5 GiB of RAM (+ 512 MiB of swap, so a
-  # leak can't hide in the 20 GiB swap either), and systemd starts it again (Restart=on-failure
-  # from Noctalia's module): the bar blinks, nothing else dies. In normal use it needs a few
-  # hundred MiB. `systemctl --user status noctalia` shows its memory now and its peak.
-  systemd.user.services.noctalia.Service = {
-    MemoryMax = "1536M";
-    MemorySwapMax = "512M";
-  };
 }
