@@ -3,7 +3,7 @@
 My NixOS flake for a **Dell G15 5511** (Intel TigerLake-H + NVIDIA RTX 3050 Mobile).
 
 - **Desktop:** the Noctalia stack, all native programs (no GTK/Qt): the Umbriel compositor (`home/umbriel.nix`), greetd with Noctalia's login screen (noctalia-greeter), the Luciole file manager, which is also every app's open/save dialog (`home/luciole.nix`), and the Noctalia shell (`home/noctalia.nix`): bar, notifications, launcher, control center, lock screen, idle, wallpaper, OSD, clipboard history, screenshots with an annotation editor, session menu and password prompts, in one program. Ghostty and Firefox are the only GTK apps; the PDF viewer and text editing are terminal programs
-- **Theme:** the Kanagawa colour scheme everywhere (`modules/nixos/stylix.nix`, copied from nixpkgs' `base16-schemes/kanagawa.yaml`: dark ink-blue background, warm paper-white text, soft blues, greens and reds), with the shapes of the ctOS login screen: JetBrains Mono everywhere, square corners and thin 1px frames, Noctalia in the palette (Stylix's `noctalia` target), Papirus icons with cyan folders, the Bibata cursor, Terminus on the text console. The wallpaper is ctOS' own, recoloured to the scheme at build time; bootvine, the login and lock screen, Umbriel's window frames and Luciole follow the same scheme (the last two through Noctalia's templates). To try another scheme, replace the colours in `stylix.nix` (e.g. with `kanagawa-dragon.yaml`'s from nixpkgs' `base16-schemes`, the darker variant)
+- **Theme:** the Kanagawa colour scheme everywhere (`modules/nixos/stylix.nix`, copied from nixpkgs' `base16-schemes/kanagawa.yaml`: dark ink-blue background, warm paper-white text, soft blues, greens and reds), with plain shapes: JetBrains Mono everywhere, square corners and thin 1px frames, Noctalia in the palette (Stylix's `noctalia` target), Papirus icons with cyan folders, the Bibata cursor, Terminus on the text console. The wallpaper is Hokusai's *Great Wave off Kanagawa* turned into a night scene (a moonlit cloud bank, the moon in the opening of the clouds, the spray as stars), stored finished in `assets/wallpapers/`; bootvine, the login and lock screen, Umbriel's window frames and Luciole follow the same scheme (the last two through Noctalia's templates). To try another scheme, replace the colours in `stylix.nix` (e.g. with `kanagawa-dragon.yaml`'s from nixpkgs' `base16-schemes`, the darker variant)
 - **Disks:** declared with [disko](https://github.com/nix-community/disko): LUKS + btrfs, plus encrypted swap used for hibernation
 - **User environment:** home-manager as a NixOS module
 - **Editor:** Neovim (nixvim) set up for Java/Spring, Python (Django, FastAPI) and TypeScript/React/Angular. Project toolchains come from each project's devenv
@@ -29,7 +29,6 @@ modules/nixos/                 shared system modules, one topic per file
   sops.nix                     sops-nix: decrypts secrets/secrets.yaml at boot (the SSH key)
   vm-test.nix                  VM-only settings for the throwaway reinstall test (test password, RAM)
   hardening.nix                kernel and network settings that close small leaks
-  lib/ctos-src.nix             the pinned ctOS source (its wallpaper)
   nix.nix                      nix settings, flake registry, GC, nh
   nvidia.nix                   PRIME offload (Intel iGPU + NVIDIA dGPU), open kernel modules
   power-sleep.nix              lid/power key (suspend), hibernate at 5% battery, power profile
@@ -57,6 +56,7 @@ secrets/
 .sops.yaml                     which age key sops encrypts to
 scripts/
   vm-restore-test.sh           run inside the VM test: restores the SSH key and checks it on GitHub
+assets/wallpapers/             the wallpaper (the night Great Wave), stored finished
 docs/                          Neovim docs, devshell contract, jj and oo7 notes, open questions
 ```
 
@@ -320,6 +320,14 @@ Every step from a blank USB stick to the finished desktop:
 
     ```bash
     sudo nixos-enter --root /mnt -c 'chown -R mateus:users /home/mateus'
+    ```
+
+    The USB stick cloned the repository over HTTPS, which GitHub doesn't accept for pushing; point
+    it at SSH (your key comes back with sops-nix), so `git push` / `jj git push` work after the
+    reboot:
+
+    ```bash
+    git -C /mnt/home/mateus/Code/nix-config remote set-url origin git@github.com:Mateusbl/nix-config-g15.git
     ```
 
 10. **Reboot into the new system** and pull the stick out when the screen goes dark:
@@ -737,9 +745,6 @@ project's file manager (native, no GTK/Qt). It is the only file manager.
 | `SUPER+V` / `SUPER+F` | float the window / fullscreen |
 | `SUPER+O` | overview of all workspaces (Umbriel); a four-finger swipe up also opens it |
 | `SUPER+/` | cheat sheet of every desktop key: the list Umbriel shows when it starts (any key closes it) |
-| `SUPER+R` | coding workspace (scrolling): cycle the window's width, 1/3 → 1/2 → 2/3 |
-| `SUPER+C` | coding workspace: centre the focused window |
-| `SUPER+[` / `SUPER+]` | coding workspace: stack the window into the column on the left / right, or take it back out (e.g. a terminal under the editor) |
 | `SUPER+D` | launcher (Noctalia): apps; `/calc`, `/emo`, `/win`, `/wall`, `/session` switch to maths, emoji, windows, wallpapers, session actions |
 | `SUPER+A` | control center (Noctalia): volume, Wi-Fi, Bluetooth, brightness, power profile, night light, media |
 | `ALT+Tab` | window switcher (Noctalia), most recently used first: hold `ALT`, press `Tab` to move on, release to switch; `SHIFT` goes backwards |
@@ -767,7 +772,7 @@ project's file manager (native, no GTK/Qt). It is the only file manager.
 - Login: greetd runs noctalia-greeter (`modules/nixos/greeter.nix`), Noctalia's login screen, in its own small compositor. It opens on `mateus` and the Umbriel session (both can be changed on the screen), and has the same colours, font, cursor and wallpaper as the desktop: Stylix has no target for it, so `greeter.nix` sets them from Stylix the same way Stylix sets them for the Noctalia shell. It shows on every screen, and power buttons (suspend, reboot, shut down) sit in a corner. If it ever fails to start, `Ctrl+Alt+F2` gives a text login. After login, Umbriel runs as a systemd user service (`umbriel.service`) that starts the session services (Noctalia, the portals) and stops them when you log out.
 - Browser: Firefox (`home/session.nix`), with telemetry, studies, Pocket and sponsored content switched off and uBlock Origin installed by policy (Firefox fetches it from addons.mozilla.org and keeps it updated); `about:policies` shows what is set. It keeps cookies and history like a normal Firefox, and Firefox Sync works.
 - The lock screen is Noctalia's (`SUPER+L`, `SUPER+Escape`, after 5 idle minutes and before every suspend): it answers `loginctl lock-session` and locks before the lid or the power button suspends the laptop. It checks your password through the `login` PAM service, the same as the login screen, so the keyring stays unlocked. If it ever froze: `Ctrl+Alt+F2`, log in, run `systemctl --user restart noctalia` (a new lock screen can take over from a crashed one), lock again, then `Ctrl+Alt+F1`.
-- The compositor is Umbriel (`home/umbriel.nix`, written to `~/.config/umbriel/config.toml`). Two layouts. **Tiling** (`"dwindle"`, workspaces 2–10): every window shares the screen, each new one splitting the focused one, so all stay visible together. **Scrolling** (`"scrolling"`, workspace 1, for coding): each window is a column with its own width (half the screen to start), new ones go to the right and the strip slides when the focused one would be cut off, so the editor stays wide with a terminal or browser beside it. `umbriel msg workspace-set-layout dwindle` (or `scrolling`) switches the current workspace by hand until the next login. Windows have 1px frames, square corners and Umbriel's default animations. Its window-frame colours come from Noctalia's Umbriel template (`~/.config/umbriel/noctalia.toml`). `umbriel config validate` checks the config by hand; `umbriel windows` lists open windows and their app ids.
+- The compositor is Umbriel (`home/umbriel.nix`, written to `~/.config/umbriel/config.toml`). Every workspace tiles (`"dwindle"`): every window shares the screen, each new one splitting the focused one, so all stay visible together. `umbriel msg workspace-set-layout scrolling` turns the current workspace into a scrolling strip by hand (each window a column of its own width) until the next login; `dwindle` switches it back. Windows have 1px frames, square corners and Umbriel's default animations. Its window-frame colours come from Noctalia's Umbriel template (`~/.config/umbriel/noctalia.toml`). `umbriel config validate` checks the config by hand; `umbriel windows` lists open windows and their app ids.
 - Keyboard: US with accents on `AltGr` (right Alt): `AltGr+,` = ç, `AltGr+'` then a vowel = á, `AltGr+~` then a = ã. Plain `'` and `"` still type at once.
 - Monitors (`output` in `home/umbriel.nix`): the panel at 1920x1080 and 120 Hz, its workspaces side by side (so the three-finger swipe is sideways). An external screen (HDMI or USB-C) turns on at its highest refresh rate, to the **left** of the panel. Umbriel has no "left of" setting, so this uses fixed positions for a 1920-wide external screen: for a wider one, change the panel's `position` x to its width. `umbriel outputs` lists names and modes. When it is unplugged, its windows move to the panel. The panel is never switched off, so the laptop is always usable. With a screen plugged in, closing the lid does not suspend (systemd treats that as docked); unplug first, or use the session menu.
 - Terminal tools started as `ghostty --class=tui.<name>` float centred instead of tiling, and so does Noctalia's Settings window (`window_rule` in `home/umbriel.nix`).

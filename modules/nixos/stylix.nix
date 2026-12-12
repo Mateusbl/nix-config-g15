@@ -1,9 +1,8 @@
 # System-wide theme (Stylix). Neovim, Ghostty, Noctalia (bar, notifications, launcher, lock
 # screen, wallpaper), GTK, Umbriel's borders and Luciole (both through Noctalia), the login
 # screen, ... all take their colours and fonts from here, so changing it here re-themes
-# everything. The colours are Kanagawa; the
-# shapes keep the ctOS look: square corners everywhere (Umbriel, Noctalia, GTK in
-# home/session.nix).
+# everything. The colours are Kanagawa; the shapes are plain: square corners everywhere
+# (Umbriel, Noctalia, GTK in home/session.nix).
 { pkgs, ... }:
 
 let
@@ -36,15 +35,13 @@ let
     base0F = "D27E99"; # pink: embedded / deprecated
   };
 
-  # Wallpaper: ctOS' own (wallpaper v2: a small tesseract in the corner and the barcode strip on
-  # the right), from the pinned ctOS source (lib/ctos-src.nix). Its greys are stretched to the full range and remapped from
-  # the background (base00) to the text colour (base05), so it follows the colour scheme. Built
-  # once at build time; nothing extra in git.
-  ctosSrc = pkgs.callPackage ./lib/ctos-src.nix { };
-  wallpaper = pkgs.runCommand "ctos-wallpaper.png" { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
-    magick ${ctosSrc}/extras/wallpapers/wallpaper-v2.png -alpha off -colorspace Gray -auto-level \
-      +level-colors "#${scheme.base00},#${scheme.base05}" $out
-  '';
+  # Wallpaper: Hokusai's "The Great Wave off Kanagawa" (c. 1831, public domain; the Wikimedia
+  # Commons scan "The_Great_Wave_off_Kanagawa.jpg"), turned into a night scene: the cloud bank
+  # dimmed to a moonlit grey, the opening in the clouds and the sky in the scheme's ink blues
+  # (base01 to base02) with a moon, the spray as stars, and the wave tinted by moonlight. It is
+  # stored finished in the repo (assets/wallpapers/), so nothing is downloaded or processed while
+  # building. It does not follow the colour scheme by itself: a new scheme needs a new image.
+  wallpaper = ../../assets/wallpapers/great-wave-night.jpg;
 in
 {
   stylix = {
@@ -81,7 +78,7 @@ in
       popups = 0.95;
     };
 
-    # One typeface everywhere: JetBrains Mono, the font of the ctOS look.
+    # One typeface everywhere: JetBrains Mono.
     # The terminal and editor use its fixed-width "Mono" cut, everything else (bar, notifications,
     # launcher, GTK) the regular cut, so the whole desktop reads like the login screen. Both are
     # Nerd Fonts, so icons work everywhere.
