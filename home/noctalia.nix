@@ -1,7 +1,7 @@
 # Noctalia, the desktop shell: bar, notifications (with history), launcher, control center,
 # lock screen, idle, wallpaper, OSD (volume/brightness), clipboard history, screenshots with an
 # annotation editor, session menu, polkit password prompts and low-battery warnings, in one
-# program. It replaced Waybar, mako, hyprlauncher, hyprpaper, hypridle, the ctOS lock screen,
+# program. It replaced Waybar, mako, hyprlauncher, hyprpaper, hypridle, the old lock screen,
 # cliphist, hyprpolkitagent and the small desktop scripts.
 #
 # Native C++ drawn with cairo/pango: no GTK, no Qt. It runs as a session service (started and
@@ -9,7 +9,7 @@
 # Settings window changes things at runtime on top of what is set here.
 #
 # Colours, font, opacity and wallpaper come from Stylix (its `noctalia` target, on automatically):
-# the palette becomes a custom Noctalia palette and the ctOS wallpaper (modules/nixos/stylix.nix)
+# the palette becomes a custom Noctalia palette and the night Great Wave wallpaper (modules/nixos/stylix.nix)
 # is the default wallpaper. Noctalia passes that palette on to Umbriel's borders and to Luciole
 # through its built-in templates (below).
 { inputs, ... }:

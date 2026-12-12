@@ -57,7 +57,7 @@ in
           hover = c.base0C;
           on_hover = c.base00;
         };
-        # The desktop's wallpaper (the recoloured ctOS one, modules/nixos/stylix.nix).
+        # The desktop's wallpaper (the night Great Wave, modules/nixos/stylix.nix).
         wallpaper = {
           path = "${config.stylix.image}";
           fill_mode = "crop";
