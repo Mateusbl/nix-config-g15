@@ -284,7 +284,7 @@ Every step from a blank USB stick to the finished desktop:
    ```
 
    ```bash
-   sudo nix --experimental-features 'nix-command flakes' build .#nixosConfigurations.g15.config.system.build.toplevel --store /mnt --eval-store auto --extra-substituters 'auto?trusted=1' --no-link --log-format internal-json -v |& nom --json
+   sudo nix --experimental-features 'nix-command flakes' build .#nixosConfigurations.g15.config.system.build.toplevel --store /mnt --eval-store auto --extra-substituters 'auto?trusted=1' --max-jobs 2 --cores 6 --no-link --log-format internal-json -v |& nom --json
    ```
 
    The third installs exactly that build (nothing is built again) and the boot loader:
@@ -304,10 +304,14 @@ Every step from a blank USB stick to the finished desktop:
      same by itself. "Trusted" skips the signature check for that one source only, the USB
      stick's own store, which you already trust by booting it; downloads from cache.nixos.org are
      still checked.
+   - `--max-jobs 2 --cores 6`: at most 2 packages built at once, 6 compiler threads each. Without
+     it Nix uses every thread for every build, and compiling Noctalia, Umbriel, Luciole, the
+     greeter and bootvine together runs out of RAM (the USB stick has no swap). Only the
+     install is limited: later builds with `nh` (`nrt`, `nrs`) run at full width.
    - `--log-format internal-json -v` makes Nix print its progress as data, which `nom --json`
      draws as a tree; `|&` sends both outputs, where the progress goes, through the pipe.
    - If the build stops (network, a failed build), run it again: it continues where it stopped.
-   - Without nom, plain `sudo nixos-install --flake .#g15 --no-root-passwd` does the same in one
+   - Without nom, plain `sudo nixos-install --flake .#g15 --no-root-passwd --max-jobs 2 --cores 6` does the same in one
      step, with Nix's plain output.
    - `--no-root-passwd`: no root password is needed. Your user is an admin through the `wheel`
      group, and step 8 sets its password.
@@ -616,7 +620,10 @@ this nixpkgs still has.
 - **Update it** with `nix flake update bootvine`.
 - It sits in the boot path (it shows the LUKS passphrase prompt). Try it with `nrt` first, which
   does not change the boot menu, and keep the previous generation selectable.
-- Tuning goes in `services.bootvine.settings` (see the comment in the file).
+- Tuning goes in `services.bootvine.settings` (see the comment in the file). Colours are set by
+  meaning (`running`, `highlight`, `done`, ...) in `console-palette`; here "running" and the current
+  stage/passphrase popup are blue instead of bootvine's yellow. bootvine 0.2 dropped plain colour
+  names in `colors.*`, and the build checks the file (`bootvine check`), so a stale key fails CI.
 
 ## Secure Boot (lanzaboote)
 
