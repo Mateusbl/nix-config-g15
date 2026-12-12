@@ -284,7 +284,7 @@ Every step from a blank USB stick to the finished desktop:
    ```
 
    ```bash
-   sudo nix --experimental-features 'nix-command flakes' build .#nixosConfigurations.g15.config.system.build.toplevel --store /mnt --eval-store auto --no-link --log-format internal-json -v |& nom --json
+   sudo nix --experimental-features 'nix-command flakes' build .#nixosConfigurations.g15.config.system.build.toplevel --store /mnt --eval-store auto --extra-substituters 'auto?trusted=1' --no-link --log-format internal-json -v |& nom --json
    ```
 
    The third installs exactly that build (nothing is built again) and the boot loader:
@@ -299,6 +299,11 @@ Every step from a blank USB stick to the finished desktop:
      nom can read them. Piping `nixos-install` itself into nom also installs, but its recipes
      end up only on `/mnt`, and nom then prints `DerivationReadError … does not exist` the whole
      way through.
+   - `--extra-substituters 'auto?trusted=1'` copies packages the USB stick already has (from the
+     live ISO) instead of downloading them again, which saves bandwidth. `nixos-install` does the
+     same by itself. "Trusted" skips the signature check for that one source only, the USB
+     stick's own store, which you already trust by booting it; downloads from cache.nixos.org are
+     still checked.
    - `--log-format internal-json -v` makes Nix print its progress as data, which `nom --json`
      draws as a tree; `|&` sends both outputs, where the progress goes, through the pipe.
    - If the build stops (network, a failed build), run it again: it continues where it stopped.
