@@ -254,9 +254,10 @@ Every step from a blank USB stick to the finished desktop:
    findmnt -R /mnt
    ```
 
-7. **Install.** `nh` cannot install onto a new disk, so this step builds the system with nom
-   and then hands it to NixOS's own installer, `nixos-install`. The build downloads the system
-   and compiles bootvine and lanzaboote, so it takes a while.
+7. **Install.** `nh` cannot install onto a new disk, so this step uses NixOS's own installer,
+   `nixos-install`, with its output shown by nom (nix-output-monitor: a live tree of what is
+   downloading and compiling, the same view `nh` gives later). It downloads the system and
+   compiles bootvine and lanzaboote, so it takes a while.
 
    First put the age key back, so the new system can decrypt its secrets (your SSH key, see
    [Secrets in the repo](#secrets-in-the-repo-sops-nix)). Both commands ask for the age key's
@@ -274,26 +275,23 @@ Every step from a blank USB stick to the finished desktop:
    sudo nix --experimental-features 'nix-command flakes' shell nixpkgs#age --command sh -c 'umask 077 && mkdir -p /mnt/var/lib/sops-nix && age --decrypt -o /mnt/var/lib/sops-nix/key.txt secrets/age-key.txt.age'
    ```
 
-   Then build the system onto the new disk with nom (nix-output-monitor: a live tree of what is
-   downloading and compiling, the same view `nh` gives later). `--store /mnt` puts the result
-   in the new disk's store, not in the USB stick's memory, and `auto?trusted=1` lets it copy files
-   the USB stick already has instead of downloading them, as `nixos-install` would:
+   Then install. The first command opens a shell with nom in it (the live USB does not have it);
+   the second runs the installer inside that shell:
 
    ```bash
-   sudo nix --extra-experimental-features 'nix-command flakes' shell nixpkgs#nix-output-monitor --command nom build --extra-experimental-features 'nix-command flakes' .#nixosConfigurations.g15.config.system.build.toplevel --store /mnt --extra-substituters 'auto?trusted=1' --out-link /tmp/g15-system
+   nix --experimental-features 'nix-command flakes' shell nixpkgs#nix-output-monitor
    ```
-
-   Then install that finished system (nothing is built again, so this part is quick):
 
    ```bash
-   sudo nixos-install --system "$(readlink /tmp/g15-system)" --no-root-passwd
+   sudo nixos-install --flake .#g15 --no-root-passwd --log-format internal-json -v |& nom --json
    ```
 
-   - The first command does the long part: it downloads the system and compiles bootvine and
-     lanzaboote. If it stops (network, a failed build), run it again; it continues where it
-     stopped.
-   - `nixos-install --system` then makes that build the new disk's system and installs the
-     boot loader.
+   - `nixos-install` builds the system straight onto the new disk (`/mnt`), sets it as the
+     system and installs the boot loader. Files the build needs that are already on the USB
+     stick are copied from it as a trusted source, and downloads come from cache.nixos.org.
+   - `--log-format internal-json -v |& nom --json`: `nixos-install` passes these flags to its
+     build, which then writes its progress as data, and nom draws it (`|&` sends both outputs,
+     where the progress goes, through the pipe). Its other messages pass through unchanged.
    - `--no-root-passwd`: no root password is needed. Your user is an admin through the `wheel`
      group, and step 8 sets its password.
 
@@ -347,11 +345,11 @@ Every step from a blank USB stick to the finished desktop:
 
 If something goes wrong:
 
-- **disko, the nom build or `nixos-install` stops with an error:** nothing is bootable yet, but each can simply be
+- **disko or `nixos-install` stops with an error:** nothing is bootable yet, but both can simply be
   run again from the same terminal after fixing the cause.
 - **The new system does not boot or you cannot log in:** boot the USB stick again, repeat steps 3
   to 5, then mount the installed system without formatting (`--mode mount` instead of
-  `--mode destroy,format,mount` in the command of step 6). After that, the build, `nixos-install` and
+  `--mode destroy,format,mount` in the command of step 6). After that, `nixos-install` and
   `nixos-enter` from steps 7 and 8 work again.
 
 ### C. Turn on Secure Boot (after path A or B)
