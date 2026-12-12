@@ -18,19 +18,20 @@
   imports = [ inputs.noctalia.homeModules.default ];
 
   programs.noctalia = {
-    enable = true;
-    location = {
-      address = "Mendes, RJ";
-    };
-
-    weather = {
-      unit = "metric";
-    };
 
     systemd.enable = true; # a session service, started and stopped with Umbriel
     # The settings below are checked with `noctalia config validate` while building, so a wrong
     # key fails the build (and CI) instead of being ignored on the laptop.
     settings = {
+      #location for the weatehr
+      location = {
+        address = "Mendes, RJ";
+      };
+      #unit for the weather
+      weatehr = {
+        unit = "metric";
+      };
+
       shell = {
         polkit_agent = true; # password prompts for apps that need administrator rights
         telemetry_enabled = false; # no anonymous startup ping
