@@ -69,8 +69,8 @@ in
         prefer_no_csd = true;
       };
 
-      # Workspaces 1-3 tile: each new window splits the space of the focused one (dwindle).
-      # Workspaces 4-10 are a scrolling strip of columns (see `workspace` below).
+      # Every workspace tiles (dwindle): each new window splits the space of the focused one, so
+      # all windows stay visible together. Workspace 1 is the exception (see `workspace` below).
       layout = {
         mode = "dwindle";
         gap = 6;
@@ -99,13 +99,25 @@ in
         };
       };
 
-      # Which layout each workspace number uses, on every screen. Rules by `index` apply to whatever
-      # workspace sits at that position; they never create one. `workspace-set-layout` changes the
-      # current workspace by hand until the next login.
-      workspace = map (n: {
-        index = n;
-        layout.mode = "scrolling";
-      }) (lib.range 4 10);
+      # Workspace 1 is for coding: a scrolling strip. Each window is a column with its own width
+      # instead of a share of the screen, so the editor stays wide and a terminal, browser or docs
+      # sit beside it; new windows go to the right and the strip slides instead of everything
+      # shrinking. Windows open at half the screen (Mod+R cycles 1/3, 1/2, 2/3), and the view
+      # slides only when the focused window would be cut off. A rule by `index` applies to whatever
+      # workspace sits at that position, on every screen; it never creates one.
+      # `umbriel msg workspace-set-layout scrolling` (or `dwindle`) switches any workspace by hand.
+      workspace = [
+        {
+          index = 1;
+          layout = {
+            mode = "scrolling";
+            scrolling = {
+              default_extent_fraction = 0.5;
+              center_focused = "on_overflow";
+            };
+          };
+        }
+      ];
 
       # Screens. Umbriel has no "left of" setting: every screen gets a fixed position in logical
       # pixels. The external screen (1920x1080) sits at x = 0 and the laptop panel right after it,
@@ -173,6 +185,14 @@ in
         "Mod+V" = once "window-toggle-floating";
         "Mod+F" = once "window-toggle-fullscreen";
         "Mod+O" = once "overview-toggle"; # all workspaces at a glance
+
+        # Scrolling strip (the coding workspace, 1): column width, centre the focused column, and
+        # stack a window into the column beside it or take it back out (e.g. a terminal under the
+        # editor).
+        "Mod+R" = "window-cycle-primary-extent";
+        "Mod+C" = once "column-center";
+        "Mod+BracketLeft" = once "window-consume-or-expel-left";
+        "Mod+BracketRight" = once "window-consume-or-expel-right";
 
         # Alt-tab: Noctalia's window switcher, most recently used first; hold Alt, press Tab
         # to move on, release Alt to switch. Shift goes backwards.
