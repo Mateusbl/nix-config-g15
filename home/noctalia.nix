@@ -19,6 +19,14 @@
 
   programs.noctalia = {
     enable = true;
+    location = {
+      address = "Mendes, RJ";
+    };
+
+    weather = {
+      unit = "metric";
+    };
+
     systemd.enable = true; # a session service, started and stopped with Umbriel
     # The settings below are checked with `noctalia config validate` while building, so a wrong
     # key fails the build (and CI) instead of being ignored on the laptop.
