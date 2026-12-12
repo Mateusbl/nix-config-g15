@@ -322,6 +322,14 @@ Every step from a blank USB stick to the finished desktop:
     sudo nixos-enter --root /mnt -c 'chown -R mateus:users /home/mateus'
     ```
 
+    The USB stick cloned the repository over HTTPS, which GitHub doesn't accept for pushing; point
+    it at SSH (your key comes back with sops-nix), so `git push` / `jj git push` work after the
+    reboot:
+
+    ```bash
+    git -C /mnt/home/mateus/Code/nix-config remote set-url origin git@github.com:Mateusbl/nix-config-g15.git
+    ```
+
 10. **Reboot into the new system** and pull the stick out when the screen goes dark:
 
     ```bash
