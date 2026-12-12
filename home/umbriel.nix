@@ -69,8 +69,8 @@ in
         prefer_no_csd = true;
       };
 
-      # Windows tile like before: each new one splits the space of the focused one (dwindle).
-      # Umbriel's own default is a scrolling strip of columns ("scrolling").
+      # Every workspace tiles (dwindle): each new window splits the space of the focused one, so
+      # all windows stay visible together. Workspace 1 is the exception (see `workspace` below).
       layout = {
         mode = "dwindle";
         gap = 6;
@@ -99,13 +99,52 @@ in
         };
       };
 
-      # The built-in panel at 1920x1080 and 120 Hz (also on battery), its workspaces side by side
-      # so a sideways swipe moves between them. Any other screen (HDMI, USB-C) needs no section:
-      # Umbriel turns it on at its preferred mode and places it to the right.
-      output.eDP-1 = {
-        mode = "1920x1080@120";
-        workspace_axis = "horizontal";
-      };
+      # Workspace 1 is for coding: a scrolling strip. Each window is a column with its own width
+      # instead of a share of the screen, so the editor stays wide and a terminal, browser or docs
+      # sit beside it; new windows go to the right and the strip slides instead of everything
+      # shrinking. Windows open at half the screen (Mod+R cycles 1/3, 1/2, 2/3), and the view
+      # slides only when the focused window would be cut off. A rule by `index` applies to whatever
+      # workspace sits at that position, on every screen; it never creates one.
+      # `umbriel msg workspace-set-layout scrolling` (or `dwindle`) switches any workspace by hand.
+      workspace = [
+        {
+          index = 1;
+          layout = {
+            mode = "scrolling";
+            scrolling = {
+              default_extent_fraction = 0.5;
+              center_focused = "on_overflow";
+            };
+          };
+        }
+      ];
+
+      # Screens. Umbriel has no "left of" setting: every screen gets a fixed position in logical
+      # pixels. The external screen (1920x1080) sits at x = 0 and the laptop panel right after it,
+      # at x = 1920, so the external one is on the left. Without an external screen the panel is
+      # alone and the offset does not matter.
+      output = {
+        # The built-in panel at 1920x1080 and 120 Hz (also on battery), its workspaces side by
+        # side so a sideways swipe moves between them.
+        eDP-1 = {
+          mode = "1920x1080@120";
+          position = [
+            1920
+            0
+          ];
+          workspace_axis = "horizontal";
+        };
+      }
+      # The external screen, on whichever port it is plugged into (HDMI or USB-C), at its highest
+      # refresh rate. `umbriel outputs` shows the port names. A monitor wider than 1920 needs the
+      # panel's x above changed to its width.
+      // lib.genAttrs [ "HDMI-A-1" "HDMI-A-2" "DP-1" "DP-2" "DP-3" ] (_: {
+        mode = "highest_refresh";
+        position = [
+          0
+          0
+        ];
+      });
 
       # Small utility windows float in the middle of the screen instead of being tiled like an
       # editor or a browser. `app_id` is a regular expression on the window's app id
@@ -146,6 +185,14 @@ in
         "Mod+V" = once "window-toggle-floating";
         "Mod+F" = once "window-toggle-fullscreen";
         "Mod+O" = once "overview-toggle"; # all workspaces at a glance
+
+        # Scrolling strip (the coding workspace, 1): column width, centre the focused column, and
+        # stack a window into the column beside it or take it back out (e.g. a terminal under the
+        # editor).
+        "Mod+R" = "window-cycle-primary-extent";
+        "Mod+C" = once "column-center";
+        "Mod+BracketLeft" = once "window-consume-or-expel-left";
+        "Mod+BracketRight" = once "window-consume-or-expel-right";
 
         # Alt-tab: Noctalia's window switcher, most recently used first; hold Alt, press Tab
         # to move on, release Alt to switch. Shift goes backwards.
