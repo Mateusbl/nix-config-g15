@@ -19,7 +19,7 @@
 
   programs.noctalia = {
     enable = true;
-    systemd.enable = true; # a session service, like Waybar and mako were
+    systemd.enable = true; # a session service, started and stopped with Umbriel
     # The settings below are checked with `noctalia config validate` while building, so a wrong
     # key fails the build (and CI) instead of being ignored on the laptop.
     settings = {
