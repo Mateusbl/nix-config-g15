@@ -255,9 +255,9 @@ Every step from a blank USB stick to the finished desktop:
    ```
 
 7. **Install.** `nh` cannot install onto a new disk, so this step uses NixOS's own installer,
-   `nixos-install`, with the build shown by nom (nix-output-monitor: a live tree of what is
-   downloading and compiling, the same view `nh` gives later). The build downloads the system
-   and compiles bootvine and lanzaboote, so it takes a while.
+   `nixos-install`, with Nix's plain output. It downloads the system and compiles Noctalia, its
+   greeter, Umbriel, Luciole, bootvine and lanzaboote, so expect 30 to 60 minutes with every
+   CPU thread busy.
 
    First put the age key back, so the new system can decrypt its secrets (your SSH key, see
    [Secrets in the repo](#secrets-in-the-repo-sops-nix)). Both commands ask for the age key's
@@ -275,41 +275,31 @@ Every step from a blank USB stick to the finished desktop:
    sudo nix --experimental-features 'nix-command flakes' shell nixpkgs#age --command sh -c 'umask 077 && mkdir -p /mnt/var/lib/sops-nix && age --decrypt -o /mnt/var/lib/sops-nix/key.txt secrets/age-key.txt.age'
    ```
 
-   Then install, in three commands. The first opens a shell with nom in it (the live USB does not
-   have it); run the other two inside that shell. The second builds the system onto the new disk
-   and shows it in nom:
+   Then install:
 
    ```bash
-   nix --experimental-features 'nix-command flakes' shell nixpkgs#nix-output-monitor
+   sudo nixos-install --flake .#g15 --no-root-passwd --max-jobs 2 --cores 6
    ```
 
-   ```bash
-   sudo nix --experimental-features 'nix-command flakes' build .#nixosConfigurations.g15.config.system.build.toplevel --store /mnt --eval-store auto --max-jobs 2 --cores 6 --no-link --log-format internal-json -v |& nom --json
-   ```
-
-   The third installs exactly that build (nothing is built again) and the boot loader:
-
-   ```bash
-   sudo nixos-install --system "$(nix --experimental-features 'nix-command flakes' eval --raw .#nixosConfigurations.g15.config.system.build.toplevel.outPath)" --no-root-passwd
-   ```
-
-   - `--store /mnt` puts the built system on the new disk; the USB stick's own store lives in
-     RAM and is too small for it.
-   - `--eval-store auto` keeps the build recipes (`.drv` files) in the USB stick's store, where
-     nom can read them. Piping `nixos-install` itself into nom also installs, but its recipes
-     end up only on `/mnt`, and nom then prints `DerivationReadError … does not exist` the whole
-     way through.
-   - `--max-jobs 2 --cores 6`: at most 2 packages built at once, 6 compiler threads each. Without
-     it Nix uses every thread for every build, and compiling Noctalia, Umbriel, Luciole, the
-     greeter and bootvine together runs out of RAM (the USB stick has no swap). Only the
-     install is limited: later builds with `nh` (`nrt`, `nrs`) run at full width.
-   - `--log-format internal-json -v` makes Nix print its progress as data, which `nom --json`
-     draws as a tree; `|&` sends both outputs, where the progress goes, through the pipe.
-   - If the build stops (network, a failed build), run it again: it continues where it stopped.
-   - Without nom, plain `sudo nixos-install --flake .#g15 --no-root-passwd --max-jobs 2 --cores 6` does the same in one
-     step, with Nix's plain output.
+   - `--max-jobs 2 --cores 6`: at most 2 packages built at once, 6 compiler threads each (12, the
+     G15's thread count). Without it Nix runs one build per thread, each using every thread,
+     and compiling Noctalia, Umbriel, Luciole, the greeter and bootvine together runs out of RAM
+     (the USB stick has no swap). Only the install is limited: later builds with `nh` (`nrt`,
+     `nrs`) run at full width.
    - `--no-root-passwd`: no root password is needed. Your user is an admin through the `wheel`
      group, and step 8 sets its password.
+   - If it stops (network, a failed build), run it again: it continues where it stopped.
+   - If it stops with `cannot add path '/nix/store/…' because it lacks a signature by a trusted
+     key`: that file is already in the USB stick's own store, unsigned (the ISO ships it), and
+     Nix won't copy it to the new disk unchecked. Copy it yourself with the path from the error,
+     then run `nixos-install` again:
+
+     ```bash
+     sudo nix --experimental-features 'nix-command flakes' copy --no-check-sigs --to /mnt /nix/store/…
+     ```
+
+     The check is skipped only for that file, which comes from the USB stick you booted;
+     downloads from cache.nixos.org are still checked.
 
 8. **Set your own password.** The config sets none on purpose, and without one you cannot log in:
 
@@ -746,6 +736,7 @@ project's file manager (native, no GTK/Qt). It is the only file manager.
 | `SUPER+Q` | close the window |
 | `SUPER+V` / `SUPER+F` | float the window / fullscreen |
 | `SUPER+O` | overview of all workspaces (Umbriel); a four-finger swipe up also opens it |
+| `SUPER+/` | cheat sheet of every desktop key: the list Umbriel shows when it starts (any key closes it) |
 | `SUPER+R` | coding workspace (scrolling): cycle the window's width, 1/3 → 1/2 → 2/3 |
 | `SUPER+C` | coding workspace: centre the focused window |
 | `SUPER+[` / `SUPER+]` | coding workspace: stack the window into the column on the left / right, or take it back out (e.g. a terminal under the editor) |
@@ -892,7 +883,9 @@ Testing happens in **CI** (`.github/workflows/ci.yml`), on every pull request an
 `main`. Changes go through a pull request, and it is merged only when CI passes. When only
 documentation changed (any `*.md` file, `docs/`, `LICENSE`), CI still reports, but skips the
 build and tests below: nothing the system is built from changed. Anything else, or a run started
-by hand from the Actions tab, gets all of it. CI runs:
+by hand from the Actions tab, gets all of it. On a pull request a new push cancels the older
+run; on `main` every merge finishes its own run, so a docs-only merge can't cancel the full run
+of the change merged before it. CI runs:
 
 1. the nixfmt formatting check
 2. `nix flake check`: evaluates the whole NixOS and home-manager configuration
