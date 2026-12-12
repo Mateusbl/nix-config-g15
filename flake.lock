@@ -690,11 +690,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797095661,
-        "narHash": "sha256-0GY5a+0RjLc+WwFSI8eDG7ZrP2Oac4QW1Yr5ROhaQqo=",
+        "lastModified": 1797113205,
+        "narHash": "sha256-GGh/rOqSNkXQ/UKyT+HrcinszHIq/egw3McvkRtc5ks=",
         "ref": "refs/heads/main",
-        "rev": "29dacd9cc5c6dd276068845c1471a86de26b89aa",
-        "revCount": 1944,
+        "rev": "658ee1b0a620f8d92e9e5ba8c3a9f8b430f89b3a",
+        "revCount": 1945,
         "type": "git",
         "url": "https://github.com/noctalia-dev/umbriel"
       },
