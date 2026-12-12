@@ -736,6 +736,7 @@ project's file manager (native, no GTK/Qt). It is the only file manager.
 | `SUPER+Q` | close the window |
 | `SUPER+V` / `SUPER+F` | float the window / fullscreen |
 | `SUPER+O` | overview of all workspaces (Umbriel); a four-finger swipe up also opens it |
+| `SUPER+/` | cheat sheet of every desktop key: the list Umbriel shows when it starts (any key closes it) |
 | `SUPER+R` | coding workspace (scrolling): cycle the window's width, 1/3 → 1/2 → 2/3 |
 | `SUPER+C` | coding workspace: centre the focused window |
 | `SUPER+[` / `SUPER+]` | coding workspace: stack the window into the column on the left / right, or take it back out (e.g. a terminal under the editor) |

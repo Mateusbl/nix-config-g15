@@ -185,6 +185,8 @@ in
         "Mod+V" = once "window-toggle-floating";
         "Mod+F" = once "window-toggle-fullscreen";
         "Mod+O" = once "overview-toggle"; # all workspaces at a glance
+        # The key list Umbriel shows when it starts (built from this table); any key closes it.
+        "Mod+Slash" = once "cheatsheet-toggle";
 
         # Scrolling strip (the coding workspace, 1): column width, centre the focused column, and
         # stack a window into the column beside it or take it back out (e.g. a terminal under the
