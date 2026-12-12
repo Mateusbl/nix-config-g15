@@ -887,7 +887,10 @@ locally.
 ## Testing
 
 Testing happens in **CI** (`.github/workflows/ci.yml`), on every pull request and every push to
-`main`. Changes go through a pull request, and it is merged only when CI passes. CI runs:
+`main`. Changes go through a pull request, and it is merged only when CI passes. When only
+documentation changed (any `*.md` file, `docs/`, `LICENSE`), CI still reports, but skips the
+build and tests below: nothing the system is built from changed. Anything else, or a run started
+by hand from the Actions tab, gets all of it. CI runs:
 
 1. the nixfmt formatting check
 2. `nix flake check`: evaluates the whole NixOS and home-manager configuration
