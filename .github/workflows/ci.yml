@@ -22,9 +22,13 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same pull request cancels the older run (its result no longer matters). On
+# main, runs are never cancelled: each merge must finish its own run. Otherwise merging a
+# docs-only PR right after a real change cancels the real change's full run, and the docs-only run
+# that replaces it skips the build, so main shows green without the change ever being built.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
