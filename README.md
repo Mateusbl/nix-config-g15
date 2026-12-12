@@ -616,7 +616,10 @@ this nixpkgs still has.
 - **Update it** with `nix flake update bootvine`.
 - It sits in the boot path (it shows the LUKS passphrase prompt). Try it with `nrt` first, which
   does not change the boot menu, and keep the previous generation selectable.
-- Tuning goes in `services.bootvine.settings` (see the comment in the file).
+- Tuning goes in `services.bootvine.settings` (see the comment in the file). Colours are set by
+  meaning (`running`, `highlight`, `done`, ...) in `console-palette`; here "running" and the current
+  stage/passphrase popup are blue instead of bootvine's yellow. bootvine 0.2 dropped plain colour
+  names in `colors.*`, and the build checks the file (`bootvine check`), so a stale key fails CI.
 
 ## Secure Boot (lanzaboote)
 
