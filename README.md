@@ -551,6 +551,22 @@ is free, it ends the biggest process (SIGTERM, then SIGKILL at half those values
 desktop freeze. It avoids the session (Umbriel, Noctalia, PipeWire, oo7, ...), prefers browser tab
 processes, and sends a desktop notification naming what it killed.
 
+Noctalia has its own ceiling instead (`home/noctalia.nix`): past 1.5 GiB of RAM plus 512 MiB of swap,
+only Noctalia is killed and systemd restarts it (the bar blinks), so a leak in the shell can't push
+earlyoom into killing everything else. To look into it:
+
+```bash
+systemctl --user status noctalia
+```
+
+shows `Memory:` (now, peak and the ceiling), and
+
+```bash
+journalctl --user -u noctalia -b | grep -i -E "oom|memory"
+```
+
+lists the restarts caused by the ceiling.
+
 ## Disks (disko)
 
 `hosts/g15/disko.nix` declares the whole disk:

@@ -21,7 +21,8 @@
     enableNotifications = true;
 
     extraArgs = [
-      # Never pick the session itself. These are matched against process names.
+      # Never pick the session itself. These are matched against process names. Noctalia has
+      # its own memory ceiling instead (home/noctalia.nix), so a leak in it ends only Noctalia.
       "--avoid"
       "umbriel|noctalia|pipewire|wireplumber|oo7-daemon|bootvine|systemd"
       # Prefer browser tab processes (Firefox's content processes): losing a tab is better than
