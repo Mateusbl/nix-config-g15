@@ -2,8 +2,8 @@
 
 My NixOS flake for a **Dell G15 5511** (Intel TigerLake-H + NVIDIA RTX 3050 Mobile).
 
-- **Desktop:** Hyprland (Lua config), greetd with the animated ctOS login and lock screen (Quickshell), Waybar (bar), mako (notifications), and the Hypr tools wherever one exists: hyprlauncher (launcher), hyprpwcenter (mixer), hyprpolkitagent, hyprshutdown, hypridle/hyprpaper, all on Hyprland's own toolkit (hyprtoolkit). Ghostty and LibreWolf. The only other GTK app is satty (screenshot editor); Bluetooth, Wi-Fi, file dialogs, the PDF viewer and text editing are terminal programs
-- **Theme:** one ctOS look from boot to desktop, modelled on the ctOS login screen (`modules/nixos/stylix.nix`): pure black with Watch Dogs blue as the only accent, monochrome like ctOS' terminal theme (greys and blues for code; only errors, warnings and success keep red, yellow and green), JetBrains Mono everywhere, square corners and thin 1px frames, a ctOS-style Waybar (segments with thin dividers, the active workspace as a solid blue block), Papirus icons with cyan folders, the Bibata cursor, Terminus on the text console. The wallpaper is ctOS' own, recoloured to the palette at build time; bootvine, the login and lock screen and Hyprland's animations follow the same palette and style
+- **Desktop:** the Noctalia stack, all native programs (no GTK/Qt): the Umbriel compositor (`home/umbriel.nix`), greetd with Noctalia's login screen (noctalia-greeter), the Luciole file manager, which is also every app's open/save dialog (`home/luciole.nix`), and the Noctalia shell (`home/noctalia.nix`): bar, notifications, launcher, control center, lock screen, idle, wallpaper, OSD, clipboard history, screenshots with an annotation editor, session menu and password prompts, in one program. Ghostty and Firefox are the only GTK apps; the PDF viewer and text editing are terminal programs
+- **Theme:** the Kanagawa colour scheme everywhere (`modules/nixos/stylix.nix`, copied from nixpkgs' `base16-schemes/kanagawa.yaml`: dark ink-blue background, warm paper-white text, soft blues, greens and reds), with the shapes of the ctOS login screen: JetBrains Mono everywhere, square corners and thin 1px frames, Noctalia in the palette (Stylix's `noctalia` target), Papirus icons with cyan folders, the Bibata cursor, Terminus on the text console. The wallpaper is ctOS' own, recoloured to the scheme at build time; bootvine, the login and lock screen, Umbriel's window frames and Luciole follow the same scheme (the last two through Noctalia's templates). To try another scheme, replace the colours in `stylix.nix` (e.g. with `kanagawa-dragon.yaml`'s from nixpkgs' `base16-schemes`, the darker variant)
 - **Disks:** declared with [disko](https://github.com/nix-community/disko): LUKS + btrfs, plus encrypted swap used for hibernation
 - **User environment:** home-manager as a NixOS module
 - **Editor:** Neovim (nixvim) set up for Java/Spring, Python (Django, FastAPI) and TypeScript/React/Angular. Project toolchains come from each project's devenv
@@ -29,31 +29,27 @@ modules/nixos/                 shared system modules, one topic per file
   sops.nix                     sops-nix: decrypts secrets/secrets.yaml at boot (the SSH key)
   vm-test.nix                  VM-only settings for the throwaway reinstall test (test password, RAM)
   hardening.nix                kernel and network settings that close small leaks
-  lib/ctos-src.nix             the pinned ctOS source (login/lock screen and wallpaper)
+  lib/ctos-src.nix             the pinned ctOS source (its wallpaper)
   nix.nix                      nix settings, flake registry, GC, nh
   nvidia.nix                   PRIME offload (Intel iGPU + NVIDIA dGPU), open kernel modules
   power-sleep.nix              lid/power key (suspend), hibernate at 5% battery, power profile
   oom.nix                      earlyoom: kills a runaway process before the machine freezes
   performance.nix              sched_ext scheduler, zram memory tuning, BBR networking
   audio-bluetooth.nix          PipeWire, Bluetooth
-  desktop.nix                  greetd (tuigreet as fallback login), Hyprland, portals, udisks
-  ctos-greeter.nix             ctOS login screen: packaged from a pinned commit, coloured from the palette
+  desktop.nix                  Umbriel (compositor + login session), portals, udisks
+  greeter.nix                  login screen: noctalia-greeter (greetd), coloured from Stylix
   podman.nix                   rootless Podman with docker compat
   stylix.nix                   theme, fonts, opacity
   users.nix                    user account, zsh, sudo-rs
 home/                          home-manager modules, one topic per file
-  shell.nix  git.nix  cli.nix  session.nix  hyprland.nix
-  lock-idle.nix                locking (ctOS lock screen, hyprlock as fallback) and idle behaviour (hypridle)
-  bar.nix                      Waybar (bar) and mako (notifications)
-  launcher.nix                 hyprlauncher, and the colours/fonts of every hyprtoolkit app
-  lib/hyprland-bind.nix        helpers for Hyprland key bindings (used by hyprland.nix, desktop-extras.nix)
+  shell.nix  git.nix  cli.nix  session.nix
+  umbriel.nix                  Umbriel compositor: keys, keyboard/touchpad, laptop screen, window rules
+  noctalia.nix                 Noctalia shell: bar, notifications, launcher, lock, idle, wallpaper, OSD
   editor/neovim/               nixvim, one file per topic (see the Editor section)
-  yazi.nix                     Yazi file manager
+  luciole.nix                  Luciole file manager (also the open/save dialog), file viewers
   identity.nix                 name + email, shared by git.nix and jujutsu.nix
   jujutsu.nix                  jj (colocated with git), jjui, SSH agent
-  desktop-scripts.nix          power menu, volume/brightness overlay, screenshots (+ editor), window/clipboard pickers
-  desktop-extras.nix           optional: night light, colour picker, screen recorder
-  battery-warning.nix          notification at 20% and 10% battery
+  desktop-extras.nix           optional: screen recorder
   failed-units.nix             notification when system or user services failed to start
 secrets/
   secrets.yaml                 encrypted secrets (sops + age), readable only with the age key
@@ -317,8 +313,8 @@ Every step from a blank USB stick to the finished desktop:
     reboot
     ```
 
-    bootvine asks for the disk passphrase, then the ctOS login screen asks for the password of `mateus` and the password from
-    step 8. Hyprland starts after login. `SUPER + Return` opens a terminal.
+    bootvine asks for the disk passphrase, then the login screen asks for the password of `mateus` and the password from
+    step 8. Umbriel starts after login. `SUPER + Return` opens a terminal.
 
 11. **Finish.** Connect to Wi-Fi from the bar (click the icons on the right). Then confirm that
     rebuilding works from the installed system (`nh` is installed now, so the aliases work) and
@@ -513,20 +509,20 @@ which is still `nixos` (set in `flake.nix`). If you change `hostname` there to `
 Settings live in `modules/nixos/power-sleep.nix` (the NVIDIA card sleeps by itself, see `nvidia.nix`).
 Nothing is throttled to save battery: the panel stays at 120 Hz and Wi-Fi power saving is off (set explicitly; the kernel default has it on).
 
-- **Power profile:** every boot starts in `balanced`, on the charger and on battery. The bar's settings panel has a button to change it by hand (`performance` for games or builds); that lasts until the next reboot.
-- **Low-battery safety net (UPower):** low at 20%, critical at 10%, hibernate at 5%. A notification
-  warns at 20% and again (critical) at 10% (`home/battery-warning.nix`).
+- **Power profile:** every boot starts in `balanced`, on the charger and on battery. Noctalia's control center (`SUPER+A`) changes it by hand (`performance` for games or builds); that lasts until the next reboot.
+- **Low-battery safety net:** Noctalia warns at 20%, then critically at 5% and 2%
+  (`home/noctalia.nix`), and UPower hibernates the laptop at 5%.
 - **Failed services:** 30 s after the desktop starts, a critical notification appears if any system
   or user service failed (`home/failed-units.nix`); `systemctl --failed` and
   `systemctl --user --failed` list them.
-- Sleep works like Fedora's: closing the lid suspends (on battery and on the charger; with an external screen plugged in the laptop keeps running), the power button suspends and holding it powers off. It is plain suspend, so waking is instant; hibernate is in the power menu and happens by itself at 5% battery.
-- Idle behaviour (`home/lock-idle.nix`), with Fedora's timings: the screen dims after 4.5 min, locks and turns off at 5, and the laptop suspends after 15, on battery and on the charger. Playing video (browser, mpv) holds it off.
+- Sleep works like Fedora's: closing the lid suspends (on battery and on the charger; with an external screen plugged in the laptop keeps running), the power button suspends and holding it powers off. It is plain suspend, so waking is instant; it hibernates by itself at 5% battery (`systemctl hibernate` also works).
+- Idle behaviour (Noctalia, `home/noctalia.nix`), with Fedora's timings: after 5 min the screen fades for 5 seconds (any input cancels), then locks and turns off; after 15 min the laptop suspends, on battery and on the charger. Playing video (browser, mpv) holds it off.
 
 ## Out of memory
 
 `modules/nixos/oom.nix` runs earlyoom. When less than 10% of RAM is available and less than 20% of swap
 is free, it ends the biggest process (SIGTERM, then SIGKILL at half those values) instead of letting the
-desktop freeze. It avoids the session (Hyprland, Waybar, mako, PipeWire, oo7, ...), prefers browser tab
+desktop freeze. It avoids the session (Umbriel, Noctalia, PipeWire, oo7, ...), prefers browser tab
 processes, and sends a desktop notification naming what it killed.
 
 ## Disks (disko)
@@ -697,72 +693,67 @@ my.neovim.languages.python.testRunner = "django"; # default "pytest"
 my.neovim.optional.http.enable = true;            # also: database
 ```
 
-## Files: Yazi
+## Files: Luciole
 
-`home/yazi.nix` sets up [Yazi](https://yazi-rs.github.io) with its **default keymap**, so
-tutorials match.
-- **Start it:** `y` in zsh (cds to Yazi's last folder when you quit with `q`), or
-  `SUPER+E` (opens it in Ghostty). It is the only file manager.
-- **Openers:** text and code → `$EDITOR` (Neovim), images → imv, audio/video → mpv, PDF →
-  tdf (in the terminal), archives → Yazi's extract (7zip), anything else → `xdg-open`. These are
-  also the desktop defaults. Directories open in Yazi, `text/plain` in Neovim and PDFs in tdf,
-  each in a Ghostty window.
-- **File dialogs:** when an app asks to open or save a file (LibreWolf's upload or download
-  dialog), Yazi opens in a floating window instead of a GTK dialog
-  (xdg-desktop-portal-termfilechooser). Pick a file with `Enter` (several: `Space` first, then
-  `Enter`); to save, go to the folder, edit the name in the file it shows, and quit. `q` without
-  choosing cancels.
-- **Previews:** images (kitty graphics protocol, native in Ghostty), video, PDF, archives,
-  SVG, JSON, Markdown and code. The tools come with nixpkgs' Yazi wrapper.
-- **Plugins** (from nixpkgs `yaziPlugins`): git status signs, mount (`M`, also for USB
-  drives), chmod (`c m`). These keys are unused in Yazi's defaults.
-- **Help:** Yazi's live help is `~` or `<F1>`. To debug the setup, run `ya env`.
-
-Optional: `my.neovim.optional.yazi.enable = true;` adds yazi.nvim on `<leader>y` in Neovim.
+`home/luciole.nix` installs [Luciole](https://github.com/noctalia-dev/luciole), the Noctalia
+project's file manager (native, no GTK/Qt). It is the only file manager.
+- **Start it:** `SUPER+E`, or `luciole <folder>` in a terminal. Folders opened from other apps
+  (a browser's "show in folder") open in it too.
+- **File dialogs:** when an app asks to open or save a file (Firefox's upload or download
+  dialog), a Luciole window opens instead of a GTK dialog (Luciole is registered as the
+  file-chooser portal in `modules/nixos/desktop.nix`).
+- **Drives:** USB drives and SD cards show in the sidebar; click to mount, eject from their menu
+  (through udisks).
+- **Opening files:** double-click uses the desktop defaults: images → imv, audio/video → mpv,
+  PDF → tdf (in a terminal), text → Neovim (in a terminal). Archives open like folders.
+- **Settings:** its Settings window; they are saved to `~/.config/luciole/settings.toml`.
+  Colours come from Noctalia (its Luciole template writes `~/.config/luciole/colors.toml`).
 
 ## Desktop keys and helpers
 
 | Key | Does |
 | --- | --- |
-| `ALT+Tab` | window picker (hyprlauncher), most recently used first: `ALT+Tab` then `Enter` jumps back to the previous window; type to filter, arrows to move |
+| `SUPER+Return` | terminal (Ghostty) |
+| `SUPER+E` | file manager (Luciole) |
+| `SUPER+Q` | close the window |
+| `SUPER+V` / `SUPER+F` | float the window / fullscreen |
+| `SUPER+O` | overview of all workspaces (Umbriel); a four-finger swipe up also opens it |
+| `SUPER+D` | launcher (Noctalia): apps; `/calc`, `/emo`, `/win`, `/wall`, `/session` switch to maths, emoji, windows, wallpapers, session actions |
+| `SUPER+A` | control center (Noctalia): volume, Wi-Fi, Bluetooth, brightness, power profile, night light, media |
+| `ALT+Tab` | window switcher (Noctalia), most recently used first: hold `ALT`, press `Tab` to move on, release to switch; `SHIFT` goes backwards |
 | `SUPER+1`…`SUPER+0` | workspaces 1–10; with `SHIFT`, move the window there |
 | three-finger swipe left/right | previous / next workspace |
-| `SUPER+L` / `SUPER+Escape` | lock (the ctOS lock screen) |
+| `SUPER+L` / `SUPER+Escape` | lock (Noctalia's lock screen) |
 | `SUPER` + arrows, or `SUPER+H/J/K` | focus the window left / down / up / right; with `SHIFT` (and `H/J/K/L`), move it |
-| `SUPER+SHIFT+Escape` | power menu (hyprlauncher): lock, suspend, hibernate, reboot, poweroff, logout. Nothing happens unless you pick one; reboot, poweroff and logout close every app first (hyprshutdown) |
-| `Print` | region screenshot to the clipboard |
-| `Shift+Print` / `Ctrl+Print` | region / full screen to `~/Pictures/Screenshots`, with a notification |
-| `SUPER+Print` | region opened in satty to draw arrows, text or blur; `Ctrl+S` saves, `Ctrl+C` copies |
-| `SUPER+SHIFT+V` | clipboard history (cliphist, started with the session) |
-| `SUPER+.` | emoji picker (hyprlauncher): copies the emoji; paste it with `Ctrl+V` |
-| `XF86AudioPlay/Next/Prev` | media control via playerctl, sent to the last used player (playerctld) |
-| Volume / brightness / mute keys | change the value and show it in a small notification with a bar, bottom centre (5% steps, volume up to 150%) |
-| `SUPER+M` | log out (apps are closed first, so they can save) |
+| `SUPER+CTRL+H/L` / `SUPER+CTRL+K/J` | narrower / wider, shorter / taller (repeats while held) |
+| `SUPER`+drag / `SUPER`+right-drag | move a window / resize a tiled one (floating windows resize from their edges) |
+| `SUPER+SHIFT+Escape` | session menu (Noctalia): lock, suspend, reboot, shut down, log out. Nothing happens unless you pick one |
+| `Print` / `Ctrl+Print` | screenshot of a region / of the whole screen (Noctalia) |
+| `SUPER+Print` | region opened in Noctalia's annotation editor (arrows, text, blur) before saving or copying |
+| `SUPER+SHIFT+V` | clipboard history (Noctalia) |
+| `SUPER+.` | emoji (the launcher's emoji search): copies the emoji; paste it with `Ctrl+V` |
+| `SUPER+SHIFT+C` | colour picker: click anywhere, the colour is copied |
+| `SUPER+N` | do not disturb on/off (low-battery warnings still show) |
+| `XF86AudioPlay/Next/Prev` | media control (Noctalia), sent to the last used player |
+| Volume / brightness / mute keys | change the value; Noctalia shows it on screen |
+| `SUPER+M` | log out |
+| `SUPER+CTRL+Escape` | when a game or remote desktop has taken every key: give them back to the desktop (press again to undo) |
 
-- The bar is Waybar (`home/bar.nix`): workspaces and window title on the left, the clock in the middle (hover for a calendar), and on the right CPU, memory, temperature, volume, brightness, Wi-Fi, Bluetooth, power profile, battery, tray, the bell and POWER. Clicks:
-  - `VOL`: hyprpwcenter, the mixer (outputs, inputs, per-app volume); right-click mutes, scroll changes the volume
-  - `BRI`: scroll changes the brightness
-  - `NET`: nmtui (Wi-Fi networks, VPNs, editing connections); `BT`: bluetui (scan, pair, connect). Both open in a floating terminal window
-  - `PWR`: cycles power-saver / balanced / performance
-  - `BELL`/`DND`: do not disturb on/off (low-battery warnings still show); right-click brings back the last dismissed notification
-  - `POWER`: the power menu
-- Notifications are mako's: popups in the top-right corner, gone after 5 seconds (click one to dismiss it).
-- Bluetooth is on from boot; turn it off in bluetui when you don't need it.
-- Login: greetd runs the ctOS greeter (`modules/nixos/ctos-greeter.nix`), an animated "terminal" login inspired by Watch Dogs' ctOS, in the palette colours, with real information instead of upstream's made-up texts (your name, the machine, NixOS and kernel versions, timezone); its logos are upstream's: it types out a boot sequence, then asks for the password of the first user (`mateus`) and starts Hyprland. After a correct password the screen fades to black (half a second) and stays black until the desktop appears: the text console underneath, which would otherwise flash the boot messages in between, is cleared and its cursor hidden when the login screen starts, and Hyprland's first frames are black too (no logo, no splash text). The lock screen fades the same way when it unlocks. The after-login animation is upstream's current one (a progress bar); the README video in the ctOS repository shows its older ID-card version, which upstream replaced. Instead of a password you can type commands: `help`, `users`, `desktops`, `chusr <name>`, `chdesk <name>`. It runs in cage, a small kiosk compositor, with Quickshell from nixpkgs; the source is pinned to one commit (`modules/nixos/lib/ctos-src.nix`, shared with the wallpaper), so updating it means changing `rev` and `hash` there. If it ever fails to start, `Ctrl+Alt+F2` gives a text login, and `my.ctosGreeter.enable = false;` brings back tuigreet, a text login prompt. After login, home-manager starts the session services (bar, idle, wallpaper, clipboard, ...) with Hyprland and stops them when you log out; there is no UWSM.
-- Browser: LibreWolf (Firefox with privacy and security settings on by default, uBlock Origin included). It deletes cookies and history when it closes; change that in its Settings → Privacy & Security if you want to stay logged in.
-- The lock screen is ctOS too (`SUPER+L`, `SUPER+Escape`, after 5 idle minutes and before suspend): `ctos-lock`, run by hypridle (`home/lock-idle.nix`), with shorter animations than at login. If it ever froze: `Ctrl+Alt+F2`, log in, run `hyprctl --instance 0 dispatch 'hl.dsp.exec_cmd("ctos-lock")'` (Hyprland lets a new lock screen replace a crashed one), then `Ctrl+Alt+F1`. With `my.ctosGreeter.enable = false;` hyprlock is the lock screen again.
-- Hyprland's own animations match it (`home/hyprland.nix`): short and mechanical, no bounce. Windows grow in from 90% and shrink away, the bar, launcher and notifications slide in from their edge, workspaces slide sideways.
-- The launcher is hyprlauncher (`SUPER+D`, `home/launcher.nix`): apps, plus emoji after `.`, maths after `=` and fonts after `'`. The power menu, the clipboard picker and the window picker use it too. The Hypr tools (launcher, mixer, password prompts, shutdown screen, `hyprsysteminfo`) share one look set from the Stylix palette.
+- The bar is Noctalia's (`home/noctalia.nix`): launcher, wallpaper picker and workspaces on the left, the clock in the middle, and on the right media, tray, notifications, clipboard, Wi-Fi, Bluetooth, volume, brightness, battery, the control center and the session menu. Click a widget for its panel; Noctalia's Settings window (from the launcher or the control center) changes the layout at runtime, on top of what `home/noctalia.nix` sets.
+- Notifications are Noctalia's: popups with a history (the bell in the bar).
+- Bluetooth is on from boot; turn it off in the control center when you don't need it.
+- Login: greetd runs noctalia-greeter (`modules/nixos/greeter.nix`), Noctalia's login screen, in its own small compositor. It opens on `mateus` and the Umbriel session (both can be changed on the screen), and has the same colours, font, cursor and wallpaper as the desktop: Stylix has no target for it, so `greeter.nix` sets them from Stylix the same way Stylix sets them for the Noctalia shell. It shows on every screen, and power buttons (suspend, reboot, shut down) sit in a corner. If it ever fails to start, `Ctrl+Alt+F2` gives a text login. After login, Umbriel runs as a systemd user service (`umbriel.service`) that starts the session services (Noctalia, the portals) and stops them when you log out.
+- Browser: Firefox (`home/session.nix`), with telemetry, studies, Pocket and sponsored content switched off and uBlock Origin installed by policy (Firefox fetches it from addons.mozilla.org and keeps it updated); `about:policies` shows what is set. It keeps cookies and history like a normal Firefox, and Firefox Sync works.
+- The lock screen is Noctalia's (`SUPER+L`, `SUPER+Escape`, after 5 idle minutes and before every suspend): it answers `loginctl lock-session` and locks before the lid or the power button suspends the laptop. It checks your password through the `login` PAM service, the same as the login screen, so the keyring stays unlocked. If it ever froze: `Ctrl+Alt+F2`, log in, run `systemctl --user restart noctalia` (a new lock screen can take over from a crashed one), lock again, then `Ctrl+Alt+F1`.
+- The compositor is Umbriel (`home/umbriel.nix`, written to `~/.config/umbriel/config.toml`). Windows tile by splitting the space of the focused one (`layout.mode = "dwindle"`; Umbriel's own default, a scrolling strip of columns, is `"scrolling"`), with 1px frames, square corners and Umbriel's default animations. Its window-frame colours come from Noctalia's Umbriel template (`~/.config/umbriel/noctalia.toml`). `umbriel config validate` checks the config by hand; `umbriel windows` lists open windows and their app ids.
 - Keyboard: US with accents on `AltGr` (right Alt): `AltGr+,` = ç, `AltGr+'` then a vowel = á, `AltGr+~` then a = ã. Plain `'` and `"` still type at once.
-- Monitors: two modes, switched by Hyprland by itself when you plug or unplug a screen (`monitor` in `home/hyprland.nix`). Laptop only: the panel at 1920x1080 and 120 Hz. HDMI plugged in: the panel stays on, the external screen goes to its left at its highest refresh rate. The panel is never switched off, so the laptop is always usable. With a screen plugged in, closing the lid does not suspend (systemd treats that as docked); unplug first, or use the power menu.
-- Small utility windows float centred instead of tiling: the mixer and system info, Wi-Fi, Bluetooth and file dialogs (started as `ghostty --class=tui.<name>`) and the screenshot editor (`window_rule` in `home/hyprland.nix`).
-- Password prompts for apps that need administrator rights come from hyprpolkitagent (hyprtoolkit, no GTK/Qt).
-- Portals: Hyprland's own portal handles screenshots, screen sharing and global shortcuts (assigned by name in `modules/nixos/desktop.nix`); open/save dialogs are Yazi.
+- Monitors (`output` in `home/umbriel.nix`): the panel at 1920x1080 and 120 Hz, its workspaces side by side (so the three-finger swipe is sideways). A screen plugged in (HDMI, USB-C) turns on at its preferred mode, placed to the right of the panel; `umbriel outputs` lists names and modes. When it is unplugged, its windows move to the panel. The panel is never switched off, so the laptop is always usable. With a screen plugged in, closing the lid does not suspend (systemd treats that as docked); unplug first, or use the session menu.
+- Terminal tools started as `ghostty --class=tui.<name>` float centred instead of tiling, and so does Noctalia's Settings window (`window_rule` in `home/umbriel.nix`).
+- Password prompts for apps that need administrator rights come from Noctalia (`shell.polkit_agent`).
+- Portals (`modules/nixos/desktop.nix`): Umbriel's own portal handles screenshots, screen sharing (with its own window/screen picker) and global shortcuts; open/save dialogs are Luciole; secrets are oo7. There is no GTK portal.
 - No Qt theme and no `nvidia-settings`: nothing installed uses Qt, and `nvidia-smi` shows the GPU's state in a terminal.
-- Optional, off by default, in `home/desktop-extras.nix`:
-  - `my.desktop.nightLight.enable`: hyprsunset, warmer colours from 20:00.
-  - `my.desktop.colorPicker.enable`: hyprpicker on `SUPER+SHIFT+C`.
-  - `my.desktop.screenRecorder.enable`: wf-recorder on `SUPER+SHIFT+R`. It records a region and encodes on the CPU, so it works with the NVIDIA hybrid setup.
+- Night light is in Noctalia's control center (or `noctalia msg nightlight-toggle`).
+- Optional, off by default, in `home/desktop-extras.nix`: `my.desktop.screenRecorder.enable`, wf-recorder on `SUPER+SHIFT+R`. It records a region and encodes on the CPU, so it works with the NVIDIA hybrid setup.
 
 ## Secrets: oo7
 
@@ -844,12 +835,12 @@ builds would run out of memory).
 - **`/tmp` is emptied at every boot** (`boot.tmp.cleanOnBoot` in `modules/nixos/boot.nix`).
 - **Kernel and network** (`modules/nixos/hardening.nix`): kernel addresses hidden, `dmesg` only
   with `sudo`, ICMP redirects and source-routed packets ignored.
-- **Locking before sleep:** suspend waits until the lock screen is really up
-  (`inhibit_sleep` in `home/lock-idle.nix`), so the desktop never shows on resume.
+- **Locking before sleep:** Noctalia holds suspend back until its lock screen is up (a logind
+  sleep delay), so the desktop never shows on resume.
 - **Login screen:** runs as its own `greeter` user, Wayland only (no X server behind it).
 - **CI:** read-only token, GitHub Actions pinned to commits, no credentials left in the checkout.
 - Also: Secure Boot with your own keys (lanzaboote), full-disk encryption (LUKS), nftables
-  firewall, rootless Podman, oo7 as the only keyring, and LibreWolf as the browser.
+  firewall, rootless Podman, oo7 as the only keyring, and Firefox with telemetry off and uBlock Origin.
 
 ## Nix builds
 
@@ -871,12 +862,15 @@ Testing happens in **CI** (`.github/workflows/ci.yml`), on every pull request an
 
 1. the nixfmt formatting check
 2. `nix flake check`: evaluates the whole NixOS and home-manager configuration
-3. Hyprland's own config check (`Hyprland --verify-config`) of the generated `hyprland.lua`
-4. the login screen: the ctOS greeter is started the way greetd starts it (kiosk mode in cage), on a
-   headless screen; it must still be running after a few seconds and must have drawn its screen
-5. the lock screen: ctOS in lock mode on a headless sway (which supports Wayland's session lock
-   like Hyprland); it must stay up and draw its screen
-6. the full system build, the same `nix build` the laptop runs
+3. Umbriel's own check (`umbriel config validate`) of the generated `config.toml`: an unknown key,
+   a wrong action name or a bad value fails CI
+4. the login screen: noctalia-greeter with the laptop's config on a headless sway (software
+   OpenGL); it must still be running after a few seconds and must have drawn its screen
+5. the desktop shell: Noctalia with the laptop's config, palette and wallpaper on a headless
+   sway (software OpenGL, since the runner has no GPU); it must stay up, report its bar as
+   visible and draw a real screen
+6. the full system build, the same `nix build` the laptop runs; it also checks Noctalia's
+   settings with `noctalia config validate`, so a wrong key fails CI
 
 Updates are tested the same way: every Monday `.github/workflows/update.yml` runs
 `nix flake update`, opens (or refreshes) a pull request called "flake.lock: update inputs" and

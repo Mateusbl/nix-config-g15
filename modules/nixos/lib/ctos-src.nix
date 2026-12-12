@@ -1,6 +1,5 @@
 # The ctOS source (https://github.com/TSM-061/ctOS, GPL-3.0), pinned to one commit and hash.
-# One place for both users: the login/lock screen (modules/nixos/ctos-greeter.nix) and the
-# wallpaper (modules/nixos/stylix.nix). To update, change `rev` and `hash` here.
+# Only its wallpaper is used (modules/nixos/stylix.nix). To update, change `rev` and `hash` here.
 #   pkgs.callPackage ./lib/ctos-src.nix { }
 { fetchFromGitHub }:
 

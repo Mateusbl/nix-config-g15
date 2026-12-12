@@ -12,7 +12,7 @@
     ./performance.nix
     ./audio-bluetooth.nix
     ./desktop.nix
-    ./ctos-greeter.nix
+    ./greeter.nix # login screen: noctalia-greeter
     ./podman.nix
     ./stylix.nix
     ./users.nix

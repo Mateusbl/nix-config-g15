@@ -5,16 +5,12 @@
     ./git.nix
     ./cli.nix
     ./session.nix
-    ./lock-idle.nix
-    ./bar.nix
-    ./launcher.nix
-    ./hyprland.nix
+    ./noctalia.nix # the desktop shell: bar, notifications, launcher, lock, idle, wallpaper
+    ./umbriel.nix # the compositor: keys, input, screens, window rules
     ./editor/neovim # nixvim, split into one file per topic
-    ./yazi.nix
+    ./luciole.nix # file manager and open/save dialogs
     ./jujutsu.nix
-    ./desktop-scripts.nix
     ./desktop-extras.nix
-    ./battery-warning.nix
     ./failed-units.nix
     ./editor/zed.nix
   ];
