@@ -1,8 +1,8 @@
-{pkgs, ...};
-  {
+{ pkgs, ... }:
+{
   programs.zed-editor = {
     enable = true;
-    extraPackages = [pkgs.nil];
+    extraPackages = [ pkgs.nil ];
     userSettings = {
       auto_update = false;
       telemetry = {
@@ -15,7 +15,7 @@
         "!nixd"
         "..."
       ];
-  };
+    };
   };
   stylix.targets.zed.enable = true;
 }
