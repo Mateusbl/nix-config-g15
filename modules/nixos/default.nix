@@ -20,5 +20,6 @@
     ./hardening.nix
     ./sops.nix
     ./vm-test.nix
+    ./gaming.nix
   ];
 }
