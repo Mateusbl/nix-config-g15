@@ -18,18 +18,18 @@
   imports = [ inputs.noctalia.homeModules.default ];
 
   programs.noctalia = {
+    enable = true;
 
     systemd.enable = true; # a session service, started and stopped with Umbriel
     # The settings below are checked with `noctalia config validate` while building, so a wrong
     # key fails the build (and CI) instead of being ignored on the laptop.
     settings = {
-      enable = true;
       #location for the weatehr
       location = {
         address = "Mendes, RJ";
       };
       #unit for the weather
-      weatehr = {
+      weather = {
         unit = "metric";
       };
 
