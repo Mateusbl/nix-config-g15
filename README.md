@@ -904,12 +904,9 @@ of the change merged before it. CI runs:
 6. the full system build, the same `nix build` the laptop runs; it also checks Noctalia's
    settings with `noctalia config validate`, so a wrong key fails CI
 
-Updates are tested the same way: every Monday `.github/workflows/update.yml` runs
-`nix flake update`, opens (or refreshes) a pull request called "flake.lock: update inputs" and
-starts CI on it. Merge it when CI is green, then `jj git fetch`, `jj rebase -d main@origin` and
-`nrs` on the laptop. It can also be started by hand from the repository's Actions tab. It needs
-one repository setting: Settings → Actions → General → Workflow permissions → "Allow GitHub
-Actions to create and approve pull requests".
+Updates are done by hand on the laptop, when you want them: `nix flake update` (or
+`nix flake update <input>` for one input), `nrs`, then commit and push. CI tests the push to main
+like any other change.
 
 Results show up on the pull request ("Checks") and under the repository's Actions tab.
 

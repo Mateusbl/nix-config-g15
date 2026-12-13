@@ -1,5 +1,4 @@
-# The test suite: runs on every pull request and every push to main, and on the weekly update
-# PR (started by update.yml). Nothing is deployed.
+# The test suite: runs on every pull request and every push to main. Nothing is deployed.
 #
 #   0. if only documentation changed (*.md, docs/, LICENSE), the steps below are skipped
 #   1. formatting (nixfmt)
@@ -15,8 +14,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Started by update.yml on its PR branch: PRs opened by a workflow do not trigger CI by
-  # themselves.
+  # A run started by hand from the repository's Actions tab.
   workflow_dispatch:
 
 permissions:
@@ -49,7 +47,7 @@ jobs:
       # Docs-only changes skip the rest. If everything that changed is documentation (any *.md
       # file, docs/, LICENSE), nothing the system is built from changed, so the hour-long run below
       # would test the same thing again. The job itself still runs and passes, so a PR that waits
-      # for this check is not left waiting. Anything else, a run started by hand or by update.yml,
+      # for this check is not left waiting. Anything else, a run started by hand,
       # and a push whose previous commit is unknown always get the full run.
       - name: What changed
         id: changes
