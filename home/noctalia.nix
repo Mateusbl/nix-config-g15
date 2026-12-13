@@ -23,6 +23,7 @@
     # The settings below are checked with `noctalia config validate` while building, so a wrong
     # key fails the build (and CI) instead of being ignored on the laptop.
     settings = {
+      enable = true;
       #location for the weatehr
       location = {
         address = "Mendes, RJ";
