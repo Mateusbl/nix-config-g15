@@ -6,6 +6,7 @@ My NixOS flake for a **Dell G15 5511** (Intel TigerLake-H + NVIDIA RTX 3050 Mobi
 - **Theme:** the Kanagawa colour scheme everywhere (`modules/nixos/stylix.nix`, copied from nixpkgs' `base16-schemes/kanagawa.yaml`: dark ink-blue background, warm paper-white text, soft blues, greens and reds), with plain shapes: JetBrains Mono everywhere, square corners and thin 1px frames, Noctalia in the palette (Stylix's `noctalia` target), Papirus icons with cyan folders, the Bibata cursor, Terminus on the text console. The wallpaper is Hokusai's *Great Wave off Kanagawa* turned into a night scene (a moonlit cloud bank, the moon in the opening of the clouds, the spray as stars), stored finished in `assets/wallpapers/` at 1920×1080 (the size of both screens); bootvine, the login and lock screen, Umbriel's window frames and Luciole follow the same scheme (the last two through Noctalia's templates). To try another scheme, replace the colours in `stylix.nix` (e.g. with `kanagawa-dragon.yaml`'s from nixpkgs' `base16-schemes`, the darker variant)
 - **Disks:** declared with [disko](https://github.com/nix-community/disko): LUKS + btrfs, plus encrypted swap used for hibernation
 - **User environment:** home-manager as a NixOS module
+- **Gaming:** Steam with Proton-GE (`modules/nixos/gaming.nix`), games on the NVIDIA card through `nvidia-offload`
 - **Editor:** Neovim (nixvim) set up for Java/Spring, Python (Django, FastAPI) and TypeScript/React/Angular. Project toolchains come from each project's devenv
 
 Rules for working on this repository (also for AI assistants) are in `CLAUDE.md`.
@@ -26,7 +27,7 @@ modules/nixos/                 shared system modules, one topic per file
   storage.nix                  btrfs auto-scrub
   snapshots.nix                daily btrfs snapshots of /home (btrbk)
   secrets.nix                  oo7 as the only Secret Service (+ PAM unlock, portal)
-  sops.nix                     sops-nix: decrypts secrets/secrets.yaml at boot (the SSH key)
+  sops.nix                     sops-nix: decrypts secrets/secrets.yaml at boot (SSH key, GitHub token)
   vm-test.nix                  VM-only settings for the throwaway reinstall test (test password, RAM)
   hardening.nix                kernel and network settings that close small leaks
   nix.nix                      nix settings, flake registry, GC, nh
@@ -38,12 +39,13 @@ modules/nixos/                 shared system modules, one topic per file
   desktop.nix                  Umbriel (compositor + login session), portals, udisks
   greeter.nix                  login screen: noctalia-greeter (greetd), coloured from Stylix
   podman.nix                   rootless Podman with docker compat
+  gaming.nix                   Steam with Proton-GE
   stylix.nix                   theme, fonts, opacity
   users.nix                    user account, zsh, sudo-rs
 home/                          home-manager modules, one topic per file
   shell.nix  git.nix  cli.nix  session.nix
   umbriel.nix                  Umbriel compositor: keys, keyboard/touchpad, laptop screen, window rules
-  noctalia.nix                 Noctalia shell: bar, notifications, launcher, lock, idle, wallpaper, OSD
+  noctalia.nix                 Noctalia shell: bar, notifications, launcher, lock, idle, wallpaper, OSD, weather
   editor/neovim/               nixvim, one file per topic (see the Editor section)
   luciole.nix                  Luciole file manager (also the open/save dialog), file viewers
   identity.nix                 name + email, shared by git.nix and jujutsu.nix
@@ -585,6 +587,22 @@ nvidia-offload <program>
 
 The bus IDs (`PCI:0:2:0` and `PCI:1:0:0`) come from `lspci | grep -E "VGA|3D"`.
 
+## Gaming: Steam
+
+`modules/nixos/gaming.nix` turns on Steam (`programs.steam`, the one exception to the no-FHS rule
+in `CLAUDE.md`) with Proton-GE as an extra compatibility tool (pick it per game under Properties →
+Compatibility). Games start on the Intel GPU like everything else; to run one on the RTX 3050,
+set its launch options (Properties → General → Launch Options) to:
+
+```
+nvidia-offload %command%
+```
+
+While a game runs, `nvidia-smi` lists it under "Processes"; when nothing uses the card, it
+powers off again. Steam's data lives in `~/.local/share/Steam`, outside the config: removing
+Steam from the config does not delete it, and the daily `/home` snapshots keep deleted games
+for up to 14 days.
+
 The kernel modules are NVIDIA's open-source ones (`hardware.nvidia.open = true`), which NVIDIA
 recommends for this card. If the card misbehaves after a driver update, set it back to `false` in
 `modules/nixos/nvidia.nix` to try the closed modules. Check which one is loaded with:
@@ -780,6 +798,7 @@ project's file manager (native, no GTK/Qt). It is the only file manager.
 - Portals (`modules/nixos/desktop.nix`): Umbriel's own portal handles screenshots, screen sharing (with its own window/screen picker) and global shortcuts; open/save dialogs are Luciole; secrets are oo7. There is no GTK portal.
 - No Qt theme and no `nvidia-settings`: nothing installed uses Qt, and `nvidia-smi` shows the GPU's state in a terminal.
 - Night light is in Noctalia's control center (or `noctalia msg nightlight-toggle`).
+- Weather (Noctalia, `home/noctalia.nix`): `location.address = "Mendes, RJ"`, in metric units. It shows in the control center's Weather tab. Noctalia turns the address into coordinates through its own server (`api.noctalia.dev`); the forecast comes from Open-Meteo. To send nothing to Noctalia's server, replace `address` with `latitude`/`longitude`.
 - Optional, off by default, in `home/desktop-extras.nix`: `my.desktop.screenRecorder.enable`, wf-recorder on `SUPER+SHIFT+R`. It records a region and encodes on the CPU, so it works with the NVIDIA hybrid setup.
 
 ## Secrets: oo7
@@ -792,9 +811,18 @@ search / delete). gnome-keyring is forced off. Verification steps, gaps and the 
 ## Secrets in the repo: sops-nix
 
 `modules/nixos/sops.nix` decrypts `secrets/secrets.yaml` at boot into `/run/secrets` (in memory,
-gone at shutdown) and links each secret where it belongs. Today that is the SSH key:
-`~/.ssh/id_ed25519` is a link to `/run/secrets/ssh/id_ed25519`, readable only by you. Its public
-half is plain text in `home/git.nix`.
+gone at shutdown) and links each secret where it belongs:
+
+- `ssh/id_ed25519`, the SSH key: `~/.ssh/id_ed25519` is a link to `/run/secrets/ssh/id_ed25519`,
+  readable only by you. Its public half is plain text in `home/git.nix`.
+- `nix-access-tokens`, a GitHub token (fine-grained, public repositories read-only, no
+  permissions), added to Nix's settings with `!include`, so it never enters the Nix store.
+  Without it GitHub allows 60 anonymous API requests an hour per IP address, and
+  `nix flake update` keeps old versions ("API rate limit exceeded … using cached version") when
+  they run out. It expires: make a new one on GitHub and replace it with the sops command below.
+  `nix config show access-tokens` shows whether Nix reads it (don't paste its output anywhere).
+
+More about the key and editing:
 
 - The one key that unlocks everything is the age key in `/var/lib/sops-nix/key.txt` (root only,
   never in git). `secrets/age-key.txt.age` is a copy locked with a passphrase, which the install
@@ -904,12 +932,9 @@ of the change merged before it. CI runs:
 6. the full system build, the same `nix build` the laptop runs; it also checks Noctalia's
    settings with `noctalia config validate`, so a wrong key fails CI
 
-Updates are tested the same way: every Monday `.github/workflows/update.yml` runs
-`nix flake update`, opens (or refreshes) a pull request called "flake.lock: update inputs" and
-starts CI on it. Merge it when CI is green, then `jj git fetch`, `jj rebase -d main@origin` and
-`nrs` on the laptop. It can also be started by hand from the repository's Actions tab. It needs
-one repository setting: Settings → Actions → General → Workflow permissions → "Allow GitHub
-Actions to create and approve pull requests".
+Updates are done by hand on the laptop, when you want them: `nix flake update` (or
+`nix flake update <input>` for one input), `nrs`, then commit and push. CI tests the push to main
+like any other change.
 
 Results show up on the pull request ("Checks") and under the repository's Actions tab.
 

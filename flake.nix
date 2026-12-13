@@ -55,36 +55,36 @@
     # Noctalia, the desktop shell (home/noctalia.nix): bar, notifications, launcher, lock screen,
     # wallpaper, OSD, clipboard, session menu. Its own flake (allowed by the owner) for the
     # home-manager module that matches the package; compiled locally, built against our nixpkgs,
-    # no Cachix. Fetched with git (pinned to a commit in flake.lock like the others).
+    # no Cachix. Pinned to a commit in flake.lock like the others.
     noctalia = {
-      url = "github://github.com/noctalia-dev/noctalia";
+      url = "github:noctalia-dev/noctalia";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # Noctalia's login screen for greetd (modules/nixos/greeter.nix). Same project and rules as
     # the shell above: own flake, built locally against our nixpkgs, no Cachix.
     noctalia-greeter = {
-      url = "github://github.com/noctalia-dev/noctalia-greeter";
+      url = "github:noctalia-dev/noctalia-greeter";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # Umbriel, the Wayland compositor (modules/nixos/desktop.nix, home/umbriel.nix), and its
     # portal for screenshots, screen sharing and global shortcuts. Same project and rules as above.
-    # The portal is listed here only so it is fetched with git like the rest and built against our
+    # The portal is listed here only so it is pinned in flake.lock like the rest and built against our
     # nixpkgs; Umbriel's flake is told to use this one.
     umbriel = {
-      url = "github://github.com/noctalia-dev/umbriel";
+      url = "github:noctalia-dev/umbriel";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.xdg-desktop-portal-umbriel.follows = "xdg-desktop-portal-umbriel";
     };
     xdg-desktop-portal-umbriel = {
-      url = "github://github.com/noctalia-dev/xdg-desktop-portal-umbriel";
+      url = "github:noctalia-dev/xdg-desktop-portal-umbriel";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # Luciole, the file manager and the apps' open/save dialog (home/luciole.nix). Same rules.
     luciole = {
-      url = "github://github.com/noctalia-dev/luciole";
+      url = "github:noctalia-dev/luciole";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
