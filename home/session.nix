@@ -88,7 +88,7 @@
   # rofi theme sets an option home-manager has renamed, which only produces a warning, so it is
   # off (rofi is not used; Noctalia has the launcher).
   stylix.targets.rofi.enable = false;
-
+  stylix.targets.river.enable = false;
   # GTK (Firefox's menus and dialogs, Ghostty): square corners like the rest of the desktop
   # (modules/nixos/stylix.nix).
   stylix.targets.gtk.extraCss = "* { border-radius: 0; }";
