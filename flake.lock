@@ -339,11 +339,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797179166,
-        "narHash": "sha256-MP2Rp7ymbng0zNSQORsg6qtMZQmJdwF0HE1wFAaKiUQ=",
+        "lastModified": 1797179572,
+        "narHash": "sha256-75o53DuRrbF3Hs3qiBxJW506fXziW+Cy66MymC0CQUg=",
         "owner": "noctalia-dev",
         "repo": "luciole",
-        "rev": "c9db06d7883ada80ddc4f4cfc3ed86fcde670e27",
+        "rev": "41d7b2ac1aee1fe6e6b40c0bd296c43e4b8864c0",
         "type": "github"
       },
       "original": {
@@ -589,13 +589,13 @@
       "locked": {
         "lastModified": 1796772142,
         "narHash": "sha256-36R2EmHGmBeV716Au00MlA5Jwnf3nPrmLb2u4BNghdQ=",
-        "owner": "danth",
+        "owner": "nix-community",
         "repo": "stylix",
         "rev": "e58bc9045048a20e8e69198b698924c3eac045e5",
         "type": "github"
       },
       "original": {
-        "owner": "danth",
+        "owner": "nix-community",
         "repo": "stylix",
         "type": "github"
       }
