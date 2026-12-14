@@ -45,6 +45,12 @@
         window_switcher.mru = true;
       };
 
+      bar.default = {
+        background_opacity = 0.6;
+        compositor_blur = true;
+
+      };
+
       # Idle, with Fedora's (GNOME's) timings: lock and screen off at 5 minutes, suspend at 15,
       # on battery and on the charger. The screen fades for 5 s first; any input cancels.
       # Locking before sleep (lid close, power button) is Noctalia's default.
