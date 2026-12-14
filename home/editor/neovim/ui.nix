@@ -119,7 +119,7 @@ in
       indent-blankline.enable = true;
       illuminate.enable = true;
       zen-mode.enable = true;
-
+      smear-cursor.enable = true;
       # --- Noice ---
       noice = {
         enable = true;
