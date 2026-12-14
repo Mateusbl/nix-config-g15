@@ -91,7 +91,6 @@
   stylix.targets.river.enable = false;
   # GTK (Firefox's menus and dialogs, Ghostty): square corners like the rest of the desktop
   # (modules/nixos/stylix.nix).
-  stylix.targets.gtk.extraCss = "* { border-radius: 0; }";
 
   # Volume, Wi-Fi, Bluetooth, brightness, media and power profiles are panels in Noctalia's bar
   # and control center, so no separate tools for them. wl-clipboard: `wl-copy`/`wl-paste` for the

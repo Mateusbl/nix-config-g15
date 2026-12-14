@@ -40,7 +40,7 @@
         # set here and by Stylix, and its "Get Started" would save Noctalia's own palette as an
         # override on top of the Stylix one.
         setup_wizard_enabled = false;
-        corner_radius_scale = 0.0; # square corners, like the rest of the desktop
+        corner_radius_scale = 1.0; # square corners, like the rest of the desktop
         # ALT+Tab lists windows most recently used first, so ALT+Tab, Enter jumps back.
         window_switcher.mru = true;
       };

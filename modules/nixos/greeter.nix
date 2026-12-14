@@ -35,7 +35,7 @@ in
       appearance = {
         scheme = "Synced"; # use the palette below, not one of the greeter's built-in schemes
         theme_mode = "dark";
-        corner_radius_scale = 0.0; # square corners, like the rest of the desktop
+        corner_radius_scale = 1.0; # square corners, like the rest of the desktop
         font_family = fonts.sansSerif.name;
         password_style = "default";
         # The same colour roles Stylix's `noctalia` target gives the shell.

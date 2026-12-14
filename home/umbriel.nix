@@ -64,8 +64,8 @@ in
       # prefer_no_csd: apps that can leave their title bar to the compositor do (Umbriel draws
       # none by default, so windows are just their frame).
       appearance = {
-        border_width = 1;
-        corner_radius = 0;
+        border_width = 2;
+        corner_radius = 10;
         prefer_no_csd = true;
       };
 
