@@ -679,11 +679,11 @@ Updates need nothing extra afterwards: every `nrs` signs the new generation.
 | `languages/java.nix` | jdtls (workspace per project), Java debugging/tests, Spring Boot run task |
 | `languages/python.nix` | pyright, ruff, debugpy, pytest or Django runner, Django templates |
 | `languages/web.nix` | vtsls, ESLint, Tailwind, biome/prettier, js-debug, jest/vitest |
-| `languages/nix.nix`, `languages/config-files.nix` | nil, nixfmt; JSON/YAML (SchemaStore), TOML, Markdown, shell, Docker, HTML/CSS |
+| `languages/nix.nix`, `languages/config-files.nix` | nixd (completes this machine's NixOS/home-manager options), nixfmt; JSON/YAML (SchemaStore), TOML, Markdown, shell, Docker, HTML/CSS |
 | `optional.nix` | off by default: kulala (HTTP), vim-dadbod-ui (databases) |
 | `performance.nix` | Lua loader, byte-compiled config, merged plugin directory |
 
-**Who provides what.** The editor installs only language-agnostic tools: nil, nixfmt,
+**Who provides what.** The editor installs only language-agnostic tools: nixd, nixfmt,
 lua-language-server, stylua, bash-language-server, shellcheck, shfmt, taplo, marksman,
 mdformat, and the JSON/YAML/HTML/CSS/Docker servers. Each project's devenv provides its own
 JDK, jdtls, Python, pyright, ruff, Node, vtsls, eslint, prettier, debug adapters and test
@@ -911,7 +911,11 @@ the tools stay pinned until you run `devenv update`). It gives:
 - `nix-fmt`: formats every tracked `.nix` file (`nix-fmt --check` is CI's check).
 - `flake-check`: `nix flake check --no-build`, the same evaluation CI runs.
 
-Neovim needs none of this for Nix files: it ships its own nil and nixfmt.
+Neovim needs none of this for Nix files: it ships its own nixd and nixfmt. nixd evaluates this
+flake (from `~/Code/nix-config`, where nh rebuilds from), so in any Nix file it completes and
+documents package names and every NixOS and home-manager option of `g15` (`K` shows an option's
+docs). The first completion after Neovim starts is slow while it evaluates; while the flake has an
+error, option completion stops until it is fixed.
 
 ## Nix builds
 
