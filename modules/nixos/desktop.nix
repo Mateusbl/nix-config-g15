@@ -8,10 +8,8 @@
   ...
 }:
 
-let
-  luciole = inputs.luciole.packages.${pkgs.stdenv.hostPlatform.system}.default;
-in
 {
+  # The module comes from Umbriel's flake; the programs come from nixpkgs (below).
   imports = [ inputs.umbriel.nixosModules.default ];
 
   # Login screen: greetd runs noctalia-greeter (modules/nixos/greeter.nix), which lists the
@@ -22,7 +20,14 @@ in
   # its systemd user units: the session runs as umbriel.service, which starts
   # graphical-session.target and with it Noctalia (home/noctalia.nix) and the other session
   # services. Logging out stops them again.
-  programs.umbriel.enable = true;
+  programs.umbriel = {
+    enable = true;
+    # The released versions packaged in nixpkgs, downloaded ready-built from cache.nixos.org,
+    # instead of the flake's own build of its latest commit (compiled on this machine). Same for
+    # the rest of the Noctalia stack: Noctalia, the login screen and Luciole.
+    package = pkgs.umbriel;
+    portalPackage = pkgs.xdg-desktop-portal-umbriel;
+  };
 
   # Electron apps run natively on Wayland instead of XWayland
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
@@ -34,7 +39,7 @@ in
   #   oo7-portal   secrets for sandboxed apps (modules/nixos/secrets.nix)
   xdg.portal.extraPortals = lib.mkForce [
     config.programs.umbriel.portalPackage
-    luciole
+    pkgs.luciole
     pkgs.oo7-portal
   ];
   # Which portal answers which request, in the Umbriel session (XDG_CURRENT_DESKTOP=umbriel).

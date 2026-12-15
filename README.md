@@ -257,9 +257,9 @@ Every step from a blank USB stick to the finished desktop:
    ```
 
 7. **Install.** `nh` cannot install onto a new disk, so this step uses NixOS's own installer,
-   `nixos-install`, with Nix's plain output. It downloads the system and compiles Noctalia, its
-   greeter, Umbriel, Luciole, bootvine and lanzaboote, so expect 30 to 60 minutes with every
-   CPU thread busy.
+   `nixos-install`, with Nix's plain output. It downloads the system (the Noctalia stack
+   included, see [The Noctalia stack: where it comes from](#the-noctalia-stack-where-it-comes-from))
+   and compiles bootvine and lanzaboote, so allow some time.
 
    First put the age key back, so the new system can decrypt its secrets (your SSH key, see
    [Secrets in the repo](#secrets-in-the-repo-sops-nix)). Both commands ask for the age key's
@@ -285,8 +285,7 @@ Every step from a blank USB stick to the finished desktop:
 
    - `--max-jobs 2 --cores 6`: at most 2 packages built at once, 6 compiler threads each (12, the
      G15's thread count). Without it Nix runs one build per thread, each using every thread,
-     and compiling Noctalia, Umbriel, Luciole, the greeter and bootvine together runs out of RAM
-     (the USB stick has no swap). Only the install is limited: later builds with `nh` (`nrt`,
+     and the compiles can run out of RAM (the USB stick has no swap). Only the install is limited: later builds with `nh` (`nrt`,
      `nrs`) run at full width.
    - `--no-root-passwd`: no root password is needed. Your user is an admin through the `wheel`
      group, and step 8 sets its password.
@@ -901,6 +900,27 @@ builds would run out of memory).
 
 Builds run at idle CPU and disk priority (`nix.daemonCPUSchedPolicy` / `daemonIOSchedClass` in
 `modules/nixos/nix.nix`), so the desktop stays usable while something compiles.
+
+## The Noctalia stack: where it comes from
+
+The programs (Noctalia, noctalia-greeter, Umbriel with its portal, Luciole) are the **releases
+packaged in nixpkgs**, downloaded ready-built from cache.nixos.org, so a rebuild compiles none of
+them. The Noctalia project's flakes (`noctalia`, `noctalia-greeter`, `umbriel`,
+`xdg-desktop-portal-umbriel`, `luciole` in `flake.nix`) stay only for their modules (the
+options in `home/noctalia.nix`, `home/umbriel.nix`, `home/luciole.nix`,
+`modules/nixos/greeter.nix`, `modules/nixos/desktop.nix`), and each module's `package` is set to
+`pkgs.<name>`.
+
+- **Versions:** they move when nixpkgs moves (`nix flake update nixpkgs`), and follow releases,
+  not each project's latest commit, so a fix merged upstream arrives with the next release.
+  `nix flake update noctalia` (etc.) only updates a module. If a module ever needs an option the
+  packaged release does not have yet, CI fails (Umbriel's and Noctalia's config checks, the
+  greeter test) before the laptop sees it.
+- **Luciole:** the nixpkgs build draws thumbnails and icons with the usual gdk-pixbuf/librsvg; the
+  flake's own build used glycin's sandboxed image loaders (and compiled librsvg locally for them).
+- **Back to the flakes' builds:** remove the `package = pkgs.…` lines (and `portalPackage` in
+  `desktop.nix`, and use the flake's Luciole package in its portal list); the modules then
+  install their own flake's package, compiled on this machine.
 
 ## Binary caches
 

@@ -26,6 +26,9 @@ in
 
   services.displayManager.noctalia-greeter = {
     enable = true;
+    # The module comes from the greeter's flake; the program is the release packaged in nixpkgs
+    # (ready-built on cache.nixos.org), like the rest of the Noctalia stack.
+    package = pkgs.noctalia-greeter;
     settings = {
       # The session and the account the login opens with (the session name is the "Name" in
       # its .desktop file; `noctalia-greeter sessions` lists them).

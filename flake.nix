@@ -52,26 +52,28 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # The Noctalia project's flakes (allowed by the owner), used only for their modules: the
+    # programs themselves are the releases packaged in nixpkgs, downloaded ready-built from
+    # cache.nixos.org (each module's `package` is set to `pkgs.<name>`), so nothing here is
+    # compiled on this machine and no Cachix is used. The flakes still follow our nixpkgs and are
+    # pinned in flake.lock like the others.
+    #
     # Noctalia, the desktop shell (home/noctalia.nix): bar, notifications, launcher, lock screen,
-    # wallpaper, OSD, clipboard, session menu. Its own flake (allowed by the owner) for the
-    # home-manager module that matches the package; compiled locally, built against our nixpkgs,
-    # no Cachix. Pinned to a commit in flake.lock like the others.
+    # wallpaper, OSD, clipboard, session menu.
     noctalia = {
       url = "github:noctalia-dev/noctalia";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Noctalia's login screen for greetd (modules/nixos/greeter.nix). Same project and rules as
-    # the shell above: own flake, built locally against our nixpkgs, no Cachix.
+    # Noctalia's login screen for greetd (modules/nixos/greeter.nix).
     noctalia-greeter = {
       url = "github:noctalia-dev/noctalia-greeter";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # Umbriel, the Wayland compositor (modules/nixos/desktop.nix, home/umbriel.nix), and its
-    # portal for screenshots, screen sharing and global shortcuts. Same project and rules as above.
-    # The portal is listed here only so it is pinned in flake.lock like the rest and built against our
-    # nixpkgs; Umbriel's flake is told to use this one.
+    # portal for screenshots, screen sharing and global shortcuts. The portal's flake is listed
+    # here only so Umbriel's flake follows our pin of it instead of carrying its own.
     umbriel = {
       url = "github:noctalia-dev/umbriel";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -82,7 +84,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Luciole, the file manager and the apps' open/save dialog (home/luciole.nix). Same rules.
+    # Luciole, the file manager and the apps' open/save dialog (home/luciole.nix).
     luciole = {
       url = "github:noctalia-dev/luciole";
       inputs.nixpkgs.follows = "nixpkgs";

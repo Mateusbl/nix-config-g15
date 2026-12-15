@@ -12,13 +12,16 @@
 # the palette becomes a custom Noctalia palette and the night Great Wave wallpaper (modules/nixos/stylix.nix)
 # is the default wallpaper. Noctalia passes that palette on to Umbriel's borders and to Luciole
 # through its built-in templates (below).
-{ inputs, ... }:
+{ inputs, pkgs, ... }:
 
 {
+  # The home-manager module comes from Noctalia's flake; the program is the release packaged in
+  # nixpkgs (ready-built on cache.nixos.org, nothing compiled here).
   imports = [ inputs.noctalia.homeModules.default ];
 
   programs.noctalia = {
     enable = true;
+    package = pkgs.noctalia;
 
     systemd.enable = true; # a session service, started and stopped with Umbriel
     # The settings below are checked with `noctalia config validate` while building, so a wrong
