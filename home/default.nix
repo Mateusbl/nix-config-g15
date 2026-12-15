@@ -8,7 +8,6 @@
     ./noctalia.nix # the desktop shell: bar, notifications, launcher, lock, idle, wallpaper
     ./umbriel.nix # the compositor: keys, input, screens, window rules
     ./editor/neovim # nixvim, split into one file per topic
-    ./editor/zed.nix # Zed, the second editor (Neovim stays the default)
     ./luciole.nix # file manager and open/save dialogs
     ./jujutsu.nix
     ./desktop-extras.nix

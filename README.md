@@ -3,11 +3,11 @@
 My NixOS flake for a **Dell G15 5511** (Intel TigerLake-H + NVIDIA RTX 3050 Mobile).
 
 - **Desktop:** the Noctalia stack, all native programs (no GTK/Qt): the Umbriel compositor (`home/umbriel.nix`), greetd with Noctalia's login screen (noctalia-greeter), the Luciole file manager, which is also every app's open/save dialog (`home/luciole.nix`), and the Noctalia shell (`home/noctalia.nix`): bar, notifications, launcher, control center, lock screen, idle, wallpaper, OSD, clipboard history, screenshots with an annotation editor, session menu and password prompts, in one program. Ghostty and Firefox are the only GTK apps; the PDF viewer and text editing are terminal programs
-- **Theme:** the Kanagawa colour scheme everywhere (`modules/nixos/stylix.nix`, copied from nixpkgs' `base16-schemes/kanagawa.yaml`: dark ink-blue background, warm paper-white text, soft blues, greens and reds), with plain shapes: JetBrains Mono everywhere, square corners and thin 1px frames, Noctalia in the palette (Stylix's `noctalia` target), Papirus icons with cyan folders, the Bibata cursor, Terminus on the text console. The wallpaper is Hokusai's *Great Wave off Kanagawa* turned into a night scene (a moonlit cloud bank, the moon in the opening of the clouds, the spray as stars), stored finished in `assets/wallpapers/` at 1920×1080 (the size of both screens); bootvine, the login screen, Neovim, Zed and Firefox follow this scheme. The desktop itself follows the wallpaper: Noctalia (bar, panels, lock screen), Umbriel's window frames, Luciole and Ghostty take their colours from the current wallpaper, regenerated every time it changes (see [Wallpapers and colours](#wallpapers-and-colours-wallhaven)). To try another scheme, replace the colours in `stylix.nix` (e.g. with `kanagawa-dragon.yaml`'s from nixpkgs' `base16-schemes`, the darker variant)
+- **Theme:** the Kanagawa colour scheme everywhere (`modules/nixos/stylix.nix`, copied from nixpkgs' `base16-schemes/kanagawa.yaml`: dark ink-blue background, warm paper-white text, soft blues, greens and reds), with plain shapes: JetBrains Mono everywhere, square corners and thin 1px frames, Noctalia in the palette (Stylix's `noctalia` target), Papirus icons with cyan folders, the Bibata cursor, Terminus on the text console. The wallpaper is Hokusai's *Great Wave off Kanagawa* turned into a night scene (a moonlit cloud bank, the moon in the opening of the clouds, the spray as stars), stored finished in `assets/wallpapers/` at 1920×1080 (the size of both screens); bootvine and the text console keep this scheme. Everything else follows the wallpaper: Noctalia (bar, panels, lock screen), Umbriel's window frames, Luciole, Ghostty, GTK (Firefox's and Ghostty's menus), Neovim, Firefox and the login screen take their colours from the current wallpaper, regenerated every time it changes (see [Wallpapers and colours](#wallpapers-and-colours-wallhaven)). To try another scheme, replace the colours in `stylix.nix` (e.g. with `kanagawa-dragon.yaml`'s from nixpkgs' `base16-schemes`, the darker variant)
 - **Disks:** declared with [disko](https://github.com/nix-community/disko): LUKS + btrfs, plus encrypted swap used for hibernation
 - **User environment:** home-manager as a NixOS module
 - **Gaming:** Steam with Proton-GE (`modules/nixos/gaming.nix`), games on the NVIDIA card through `nvidia-offload`
-- **Editor:** Zed as a second editor (`home/editor/zed.nix`, see [Zed](#zed)). Neovim (nixvim), the default, set up for Java/Spring, Python (Django, FastAPI) and TypeScript/React/Angular. Project toolchains come from each project's devenv
+- **Editor:** Neovim (nixvim), set up for Java/Spring, Python (Django, FastAPI) and TypeScript/React/Angular. Project toolchains come from each project's devenv
 
 Rules for working on this repository (also for AI assistants) are in `CLAUDE.md`.
 
@@ -46,8 +46,8 @@ home/                          home-manager modules, one topic per file
   shell.nix  git.nix  cli.nix  session.nix
   umbriel.nix                  Umbriel compositor: keys, keyboard/touchpad, laptop screen, window rules
   noctalia.nix                 Noctalia shell: bar, notifications, launcher, lock, idle, wallpaper, OSD, weather
+  noctalia-templates/          colour templates Noctalia fills from the wallpaper (Neovim, Firefox)
   editor/neovim/               nixvim, one file per topic (see the Editor section)
-  editor/zed.nix               Zed: settings, language servers, the nix extension (see the Editor section)
   luciole.nix                  Luciole file manager (also the open/save dialog), file viewers
   identity.nix                 name + email, shared by git.nix and jujutsu.nix
   jujutsu.nix                  jj (colocated with git), jjui, SSH agent
@@ -61,9 +61,8 @@ scripts/
   vm-restore-test.sh           run inside the VM test: restores the SSH key and checks it on GitHub
 assets/wallpapers/             the wallpaper (the night Great Wave), stored finished
 docs/                          Neovim docs, devshell contract, jj and oo7 notes, open questions
-devenv.nix, devenv.yaml        tools for editing this repo (nixd, nil, nixfmt, sops, ...), see below
+devenv.nix, devenv.yaml        tools for working on this repo (nil, nixfmt, sops, ...), see below
 .envrc                         loads that devenv through direnv
-.zed/settings.json             Zed in this repo: nixd with this flake's options, nixfmt on save
 ```
 
 ## Installation
@@ -740,28 +739,6 @@ my.neovim.languages.python.testRunner = "django"; # default "pytest"
 my.neovim.optional.http.enable = true;            # also: database
 ```
 
-### Zed
-
-`home/editor/zed.nix` installs Zed (`zeditor` in a terminal, or from the launcher), a second
-editor: Neovim stays `$EDITOR`. It is native Wayland with its own toolkit (no GTK/Qt), and Stylix
-gives it the Kanagawa colours and the fonts. Settings changed in Zed's own Settings are kept; the
-ones in `zed.nix` are written over them at every `nrs`.
-
-- **Projects:** Zed loads a project's devenv through direnv (`direnv allow` once, as for Neovim),
-  so its language servers and formatters come from there. Zed asks once whether to trust a
-  project folder: trust it, or its `.zed/settings.json` and language servers are not used.
-- **Nix:** the "nix" extension, installed by Zed from zed.dev on the first start (the only
-  extension it installs by itself), with nixd and nixfmt (format on save). This repo's
-  `.zed/settings.json` also points nixd at the flake (see
-  [Working on this repo](#working-on-this-repo-devenv-zed)).
-- **No other downloads where avoidable:** extensions may run programs but not download files or
-  npm packages, extension suggestions are off, and Zed gets the language-agnostic servers on its
-  own PATH (JSON/CSS/HTML, YAML, Bash with shellcheck), which its built-in support uses instead
-  of downloading them. A language with no server anywhere on PATH (a project without a devenv)
-  can still make Zed download one.
-- **Telemetry:** crash reports and usage statistics are off. Zed's AI features are left as Zed
-  ships them, unused by this config.
-
 ## Files: Luciole
 
 `home/luciole.nix` installs [Luciole](https://github.com/noctalia-dev/luciole), the Noctalia
@@ -923,24 +900,18 @@ builds would run out of memory).
 - Also: Secure Boot with your own keys (lanzaboote), full-disk encryption (LUKS), nftables
   firewall, rootless Podman, oo7 as the only keyring, and Firefox with telemetry off and uBlock Origin.
 
-## Working on this repo (devenv, Zed)
+## Working on this repo (devenv)
 
 The repo has its own devenv (`devenv.nix`), loaded by direnv when you `cd` into it. Run
 `direnv allow` once in `~/Code/nix-config`; the first load creates `devenv.lock` (commit it, so
 the tools stay pinned until you run `devenv update`). It gives:
 
-- `nixd` and `nil` (Nix language servers), `nixfmt` (the formatter CI checks with), `sops` and
+- `nil` (`nil diagnostics <file>`), `nixfmt` (the formatter CI checks with), `sops` and
   `age` (secrets), `actionlint` (the CI workflow) and `shellcheck` (`scripts/`).
 - `nix-fmt`: formats every tracked `.nix` file (`nix-fmt --check` is CI's check).
 - `flake-check`: `nix flake check --no-build`, the same evaluation CI runs.
 
-**Zed** reads the same environment through direnv, so open the repo in Zed after the
-`direnv allow`. `.zed/settings.json` uses nixd only (nil stays off, so nothing is reported twice),
-formats with nixfmt on save, and points nixd at this flake: package names from the locked
-nixpkgs, and completion and docs for the NixOS options of `g15` and for home-manager's options
-inside it. The first completion in a session is slow while nixd evaluates the flake. If Zed shows
-`nixd` as not found, the environment was not loaded: check `direnv allow` was run, then reopen the
-folder. Neovim needs none of this: it ships its own nil and nixfmt.
+Neovim needs none of this for Nix files: it ships its own nil and nixfmt.
 
 ## Nix builds
 
@@ -958,17 +929,35 @@ Builds run at idle CPU and disk priority (`nix.daemonCPUSchedPolicy` / `daemonIO
   panels, notifications and lock screen, and writes it for Umbriel's window frames
   (`~/.config/umbriel/noctalia.toml`), Luciole (`~/.config/luciole/colors.toml`) and Ghostty
   (`~/.config/ghostty/themes/noctalia-wallpaper`, included by `home/session.nix`; open terminals
-  reload). The first wallpaper is still the night Great Wave.
-- **What stays Kanagawa:** Neovim, Zed, Firefox, the GTK parts of Ghostty and Firefox, the login
-  screen, bootvine and the text console. Stylix sets those at build time, so they can't change
-  with the wallpaper.
+  reload). The first wallpaper is still the night Great Wave. Also:
+  - **Neovim:** `home/noctalia-templates/nvim-palette.lua` becomes
+    `~/.local/state/nvim/noctalia-palette.lua`; every open Neovim reloads it at once (Noctalia
+    sends it `SIGUSR1`, `home/editor/neovim/ui.nix`), the status line included. Without that
+    file (before the first change) Neovim uses Stylix's Kanagawa.
+  - **GTK** (Firefox's and Ghostty's menus and dialogs): Noctalia's own GTK templates write
+    `~/.config/gtk-{3,4}.0/noctalia.css`, which Stylix's `gtk.css` imports (`home/session.nix`).
+    Windows opened after the change get the new colours.
+  - **Firefox:** the Pywalfox extension (installed by policy, like uBlock Origin) colours the
+    toolbars, tabs and new-tab page from `home/noctalia-templates/pywalfox.json`. The first time:
+    open Firefox once, then it updates by itself at every change. If it stays grey, open the
+    Pywalfox button and press "Fetch Pywal colors".
+  - **Login screen:** Noctalia copies the wallpaper and palette to the greeter at every change
+    (`shell.greeter_sync.auto_sync`), without a password prompt (`passwordless-sync-users` in
+    `modules/nixos/greeter.nix`). On a fresh install the login screen has the greeter's default
+    colours until the first wallpaper change (or a sync from the "Noctalia Greeter" part of
+    Noctalia's settings).
+  - Terminal colours (`theme.terminal_colors = "standard"`) keep their usual hues (red is red,
+    green is green), tinted towards the wallpaper, so Neovim's and the shell's colours still mean
+    the same thing.
+- **What stays Kanagawa:** bootvine and the text console. They run before the session, so their
+  colours are fixed at build time (Stylix).
 - **The plugin itself** comes from Noctalia's official plugins repository, pinned as the
   `noctalia-plugins` input in `flake.nix` and read from the Nix store: Noctalia never clones or
   updates plugins by itself (`plugins.auto_update = "none"`). `nix flake update noctalia-plugins`
   updates it; it needs a Noctalia that supports the plugin's API level. It runs `python3` and
   ImageMagick, which are on Noctalia's PATH only.
 - **Back to fixed colours:** remove the `theme.source` line in `home/noctalia.nix`; Noctalia then
-  uses Stylix's palette again.
+  uses Stylix's palette again (and passes it on through the same templates).
 
 ## The Noctalia stack: where it comes from
 

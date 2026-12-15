@@ -1,6 +1,6 @@
-# The tools for editing this repo, loaded by direnv (.envrc) when you enter the directory, and by
-# editors that read direnv: Zed (.zed/settings.json) and Neovim (lua/devshell.nix).
-# Neovim already ships nil and nixfmt itself; Zed has no tools of its own, so they come from here.
+# The tools for working on this repo, loaded by direnv (.envrc) when you enter the directory;
+# Neovim starts its project tools inside this environment too (lua/devshell.nix). Neovim ships nil
+# and nixfmt itself; these are for the shell, scripts and anything else run here.
 { pkgs, ... }:
 
 {
@@ -8,9 +8,7 @@
   cachix.enable = false;
 
   packages = with pkgs; [
-    # Nix: two language servers (Zed uses nixd, which also knows this flake's NixOS and
-    # home-manager options; nil is the lighter fallback) and the formatter CI checks with.
-    nixd
+    # Nix: the formatter CI checks with, and nil (also inside Neovim) for `nil diagnostics`.
     nil
     nixfmt
     # Secrets (modules/nixos/sops.nix, secrets/): `sops secrets/secrets.yaml` edits them.

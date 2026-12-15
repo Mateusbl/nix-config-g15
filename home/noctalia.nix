@@ -12,8 +12,9 @@
 # the night Great Wave (modules/nixos/stylix.nix) is the wallpaper until you pick another. The
 # colours follow the wallpaper: Noctalia makes a palette from the current wallpaper every time it
 # changes (in its picker or from Wallhaven, below) and passes it on through templates to Umbriel's
-# borders, Luciole and Ghostty. Everything else (Neovim, Zed, Firefox, the login screen, bootvine)
-# keeps Stylix's Kanagawa palette, fixed at build time.
+# borders, Luciole, Ghostty, GTK, Neovim, Firefox and the login screen (theme.templates and
+# shell.greeter_sync below). Only bootvine and the text console keep Stylix's Kanagawa palette:
+# they run before the session, so they are fixed at build time.
 {
   config,
   inputs,
@@ -22,6 +23,24 @@
   ...
 }:
 
+let
+  # Run by Noctalia after it writes Neovim's palette: every running Neovim registers itself in
+  # $XDG_RUNTIME_DIR/nvim-noctalia/<pid> (home/editor/neovim/ui.nix) and reloads its colours on
+  # SIGUSR1. Files of Neovims that are gone (a crash skips their clean-up) are removed.
+  reloadNeovim = pkgs.writeShellScript "noctalia-reload-nvim" ''
+    dir="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/nvim-noctalia"
+    [ -d "$dir" ] || exit 0
+    for file in "$dir"/*; do
+      [ -e "$file" ] || continue
+      pid=''${file##*/}
+      if [ "$(cat "/proc/$pid/comm" 2>/dev/null)" = nvim ]; then
+        kill -USR1 "$pid" || true
+      else
+        rm -f "$file"
+      fi
+    done
+  '';
+in
 {
   # The home-manager module comes from Noctalia's flake; the program is the release packaged in
   # nixpkgs (ready-built on cache.nixos.org, nothing compiled here).
@@ -59,6 +78,11 @@
         corner_radius_scale = 1.0; # square corners, like the rest of the desktop
         # ALT+Tab lists windows most recently used first, so ALT+Tab, Enter jumps back.
         window_switcher.mru = true;
+        # The login screen follows the wallpaper too: at every palette or wallpaper change
+        # Noctalia copies the wallpaper, palette, font and corners to the greeter
+        # (/var/lib/noctalia-greeter/sync.toml); modules/nixos/greeter.nix allows this without a
+        # password prompt.
+        greeter_sync.auto_sync = true;
       };
 
       bar.default = {
@@ -131,11 +155,22 @@
       #   ~/.config/ghostty/themes/noctalia-wallpaper (included by home/session.nix) and reloads
       #   open terminals. The built-in one would also edit Ghostty's config file, which
       #   home-manager keeps read-only.
+      #   gtk3/gtk4 (built-in): ~/.config/gtk-{3,4}.0/noctalia.css, the colours for Firefox's and
+      #   Ghostty's menus and dialogs. Stylix's gtk.css imports it (home/session.nix), so the
+      #   template never has to edit that read-only file. GTK reads it when a window opens.
+      #   nvim: ./noctalia-templates/nvim-palette.lua, a base16 palette written to
+      #   ~/.local/state/nvim/noctalia-palette.lua; open Neovims reload it (reloadNeovim above).
+      #   pywalfox: ./noctalia-templates/pywalfox.json, the colours for Firefox's Pywalfox
+      #   extension (home/session.nix), in pywal's format; Noctalia is the extension's helper
+      #   program and tells it to update (post_action).
+      # The templates are written in this repo, not downloaded from Noctalia's community list.
       theme.templates = {
         enable_builtin_templates = true;
         builtin_ids = [
           "umbriel"
           "luciole"
+          "gtk3"
+          "gtk4"
         ];
         user.ghostty =
           let
@@ -146,7 +181,20 @@
             output_path = "$XDG_CONFIG_HOME/ghostty/themes/noctalia-wallpaper";
             post_hook = "bash ${dir}/reload.sh";
           };
+        user.nvim = {
+          input_path = "${./noctalia-templates/nvim-palette.lua}";
+          output_path = "$XDG_STATE_HOME/nvim/noctalia-palette.lua";
+          post_hook = "${reloadNeovim}";
+        };
+        user.pywalfox = {
+          input_path = "${./noctalia-templates/pywalfox.json}";
+          output_path = "$XDG_CACHE_HOME/wal/colors.json";
+          post_action = "firefox-theme";
+        };
       };
+      # The terminal colours (red, green, ... in Ghostty, and Neovim's syntax colours) keep their
+      # usual hues, tinted towards the wallpaper, instead of all being shades of its main colour.
+      theme.terminal_colors = "standard";
 
       # Low-battery notifications at 20%, then (fixed) critical at 5% and 2%. UPower hibernates
       # the laptop at 5% (modules/nixos/power-sleep.nix).
