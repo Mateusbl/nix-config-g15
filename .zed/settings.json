@@ -1,0 +1,38 @@
+// Zed settings for this repo. Zed loads the devenv (devenv.nix) through direnv, so nixd, nil
+// and nixfmt come from there: run `direnv allow` in the repo once, then open it in Zed.
+{
+  "languages": {
+    "Nix": {
+      // nixd only: it knows this flake's options. nil (also in the devenv) stays off so the two
+      // don't report everything twice.
+      "language_servers": ["nixd", "!nil"],
+      // The same formatter CI checks with.
+      "formatter": {
+        "external": {
+          "command": "nixfmt",
+          "arguments": ["--quiet", "--"]
+        }
+      },
+      "format_on_save": "on"
+    }
+  },
+  "lsp": {
+    "nixd": {
+      "settings": {
+        // Package names and lib from the nixpkgs this flake is locked to.
+        "nixpkgs": {
+          "expr": "import (builtins.getFlake (builtins.toString ./.)).inputs.nixpkgs { }"
+        },
+        // Completion and docs for options: the NixOS system g15, and home-manager inside it.
+        "options": {
+          "nixos": {
+            "expr": "(builtins.getFlake (builtins.toString ./.)).nixosConfigurations.g15.options"
+          },
+          "home-manager": {
+            "expr": "(builtins.getFlake (builtins.toString ./.)).nixosConfigurations.g15.options.home-manager.users.type.getSubOptions []"
+          }
+        }
+      }
+    }
+  }
+}

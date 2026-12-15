@@ -60,6 +60,9 @@ scripts/
   vm-restore-test.sh           run inside the VM test: restores the SSH key and checks it on GitHub
 assets/wallpapers/             the wallpaper (the night Great Wave), stored finished
 docs/                          Neovim docs, devshell contract, jj and oo7 notes, open questions
+devenv.nix, devenv.yaml        tools for editing this repo (nixd, nil, nixfmt, sops, ...), see below
+.envrc                         loads that devenv through direnv
+.zed/settings.json             Zed in this repo: nixd with this flake's options, nixfmt on save
 ```
 
 ## Installation
@@ -895,6 +898,26 @@ builds would run out of memory).
 - **CI:** read-only token, GitHub Actions pinned to commits, no credentials left in the checkout.
 - Also: Secure Boot with your own keys (lanzaboote), full-disk encryption (LUKS), nftables
   firewall, rootless Podman, oo7 as the only keyring, and Firefox with telemetry off and uBlock Origin.
+
+## Working on this repo (devenv, Zed)
+
+The repo has its own devenv (`devenv.nix`), loaded by direnv when you `cd` into it. Run
+`direnv allow` once in `~/Code/nix-config`; the first load creates `devenv.lock` (commit it, so
+the tools stay pinned until you run `devenv update`). It gives:
+
+- `nixd` and `nil` (Nix language servers), `nixfmt` (the formatter CI checks with), `sops` and
+  `age` (secrets), `actionlint` (the CI workflow) and `shellcheck` (`scripts/`).
+- `nix-fmt`: formats every tracked `.nix` file (`nix-fmt --check` is CI's check).
+- `flake-check`: `nix flake check --no-build`, the same evaluation CI runs.
+
+**Zed** reads the same environment through direnv, so open the repo in Zed after the
+`direnv allow`. `.zed/settings.json` uses nixd only (nil stays off, so nothing is reported twice),
+formats with nixfmt on save, and points nixd at this flake: package names from the locked
+nixpkgs, and completion and docs for the NixOS options of `g15` and for home-manager's options
+inside it. The first completion in a session is slow while nixd evaluates the flake. If Zed shows
+`nixd` as not found, the environment was not loaded: check `direnv allow` was run, then reopen the
+folder. Zed itself is not installed by this config. Neovim needs none of this: it ships its own
+nil and nixfmt.
 
 ## Nix builds
 

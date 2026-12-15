@@ -1,0 +1,5 @@
+# devenv for working on this repo (devenv.nix). Only nixpkgs, from the same branch as flake.nix;
+# devenv.lock pins it (created by the first `direnv allow` / `devenv shell`; commit it).
+inputs:
+  nixpkgs:
+    url: github:NixOS/nixpkgs/nixos-unstable
