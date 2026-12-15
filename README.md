@@ -3,7 +3,7 @@
 My NixOS flake for a **Dell G15 5511** (Intel TigerLake-H + NVIDIA RTX 3050 Mobile).
 
 - **Desktop:** the Noctalia stack, all native programs (no GTK/Qt): the Umbriel compositor (`home/umbriel.nix`), greetd with Noctalia's login screen (noctalia-greeter), the Luciole file manager, which is also every app's open/save dialog (`home/luciole.nix`), and the Noctalia shell (`home/noctalia.nix`): bar, notifications, launcher, control center, lock screen, idle, wallpaper, OSD, clipboard history, screenshots with an annotation editor, session menu and password prompts, in one program. Ghostty and Firefox are the only GTK apps; the PDF viewer and text editing are terminal programs
-- **Theme:** the Kanagawa colour scheme everywhere (`modules/nixos/stylix.nix`, copied from nixpkgs' `base16-schemes/kanagawa.yaml`: dark ink-blue background, warm paper-white text, soft blues, greens and reds), with plain shapes: JetBrains Mono everywhere, square corners and thin 1px frames, Noctalia in the palette (Stylix's `noctalia` target), Papirus icons with cyan folders, the Bibata cursor, Terminus on the text console. The wallpaper is Hokusai's *Great Wave off Kanagawa* turned into a night scene (a moonlit cloud bank, the moon in the opening of the clouds, the spray as stars), stored finished in `assets/wallpapers/` at 1920×1080 (the size of both screens); bootvine, the login and lock screen, Umbriel's window frames and Luciole follow the same scheme (the last two through Noctalia's templates). To try another scheme, replace the colours in `stylix.nix` (e.g. with `kanagawa-dragon.yaml`'s from nixpkgs' `base16-schemes`, the darker variant)
+- **Theme:** the Kanagawa colour scheme everywhere (`modules/nixos/stylix.nix`, copied from nixpkgs' `base16-schemes/kanagawa.yaml`: dark ink-blue background, warm paper-white text, soft blues, greens and reds), with plain shapes: JetBrains Mono everywhere, square corners and thin 1px frames, Noctalia in the palette (Stylix's `noctalia` target), Papirus icons with cyan folders, the Bibata cursor, Terminus on the text console. The wallpaper is Hokusai's *Great Wave off Kanagawa* turned into a night scene (a moonlit cloud bank, the moon in the opening of the clouds, the spray as stars), stored finished in `assets/wallpapers/` at 1920×1080 (the size of both screens); bootvine, the login screen, Neovim, Zed and Firefox follow this scheme. The desktop itself follows the wallpaper: Noctalia (bar, panels, lock screen), Umbriel's window frames, Luciole and Ghostty take their colours from the current wallpaper, regenerated every time it changes (see [Wallpapers and colours](#wallpapers-and-colours-wallhaven)). To try another scheme, replace the colours in `stylix.nix` (e.g. with `kanagawa-dragon.yaml`'s from nixpkgs' `base16-schemes`, the darker variant)
 - **Disks:** declared with [disko](https://github.com/nix-community/disko): LUKS + btrfs, plus encrypted swap used for hibernation
 - **User environment:** home-manager as a NixOS module
 - **Gaming:** Steam with Proton-GE (`modules/nixos/gaming.nix`), games on the NVIDIA card through `nvidia-offload`
@@ -790,6 +790,7 @@ project's file manager (native, no GTK/Qt). It is the only file manager.
 | `SUPER+/` | cheat sheet of every desktop key: the list Umbriel shows when it starts (any key closes it) |
 | `SUPER+D` | launcher (Noctalia): apps; `/calc`, `/emo`, `/win`, `/wall`, `/session` switch to maths, emoji, windows, wallpapers, session actions |
 | `SUPER+A` | control center (Noctalia): volume, Wi-Fi, Bluetooth, brightness, power profile, night light, media |
+| `SUPER+W` | Wallhaven wallpaper browser (Noctalia plugin) |
 | `ALT+Tab` | window switcher (Noctalia), most recently used first: hold `ALT`, press `Tab` to move on, release to switch; `SHIFT` goes backwards |
 | `SUPER+1`…`SUPER+0` | workspaces 1–10; with `SHIFT`, move the window there |
 | three-finger swipe left/right | previous / next workspace |
@@ -809,10 +810,10 @@ project's file manager (native, no GTK/Qt). It is the only file manager.
 | `SUPER+M` | log out |
 | `SUPER+CTRL+Escape` | when a game or remote desktop has taken every key: give them back to the desktop (press again to undo) |
 
-- The bar is Noctalia's (`home/noctalia.nix`): launcher, wallpaper picker and workspaces on the left, the clock in the middle, and on the right media, tray, notifications, clipboard, Wi-Fi, Bluetooth, volume, brightness, battery, the control center and the session menu. Click a widget for its panel; Noctalia's Settings window (from the launcher or the control center) changes the layout at runtime, on top of what `home/noctalia.nix` sets.
+- The bar is Noctalia's (`home/noctalia.nix`): launcher, wallpaper picker, Wallhaven and workspaces on the left, the clock in the middle, and on the right media, tray, notifications, clipboard, Wi-Fi, Bluetooth, volume, brightness, battery, the control center and the session menu. Click a widget for its panel; Noctalia's Settings window (from the launcher or the control center) changes the layout at runtime, on top of what `home/noctalia.nix` sets.
 - Notifications are Noctalia's: popups with a history (the bell in the bar).
 - Bluetooth is on from boot; turn it off in the control center when you don't need it.
-- Login: greetd runs noctalia-greeter (`modules/nixos/greeter.nix`), Noctalia's login screen, in its own small compositor. It opens on `mateus` and the Umbriel session (both can be changed on the screen), and has the same colours, font, cursor and wallpaper as the desktop: Stylix has no target for it, so `greeter.nix` sets them from Stylix the same way Stylix sets them for the Noctalia shell. It shows on every screen, and power buttons (suspend, reboot, shut down) sit in a corner. If it ever fails to start, `Ctrl+Alt+F2` gives a text login. After login, Umbriel runs as a systemd user service (`umbriel.service`) that starts the session services (Noctalia, the portals) and stops them when you log out.
+- Login: greetd runs noctalia-greeter (`modules/nixos/greeter.nix`), Noctalia's login screen, in its own small compositor. It opens on `mateus` and the Umbriel session (both can be changed on the screen), and has Stylix's colours (Kanagawa), font, cursor and wallpaper: Stylix has no target for it, so `greeter.nix` sets them from Stylix the same way Stylix would for the Noctalia shell. It does not follow the desktop's wallpaper colours. It shows on every screen, and power buttons (suspend, reboot, shut down) sit in a corner. If it ever fails to start, `Ctrl+Alt+F2` gives a text login. After login, Umbriel runs as a systemd user service (`umbriel.service`) that starts the session services (Noctalia, the portals) and stops them when you log out.
 - Browser: Firefox (`home/session.nix`), with telemetry, studies, Pocket and sponsored content switched off and uBlock Origin installed by policy (Firefox fetches it from addons.mozilla.org and keeps it updated); `about:policies` shows what is set. It keeps cookies and history like a normal Firefox, and Firefox Sync works.
 - The lock screen is Noctalia's (`SUPER+L`, `SUPER+Escape`, after 5 idle minutes and before every suspend): it answers `loginctl lock-session` and locks before the lid or the power button suspends the laptop. It checks your password through the `login` PAM service, the same as the login screen, so the keyring stays unlocked. If it ever froze: `Ctrl+Alt+F2`, log in, run `systemctl --user restart noctalia` (a new lock screen can take over from a crashed one), lock again, then `Ctrl+Alt+F1`.
 - The compositor is Umbriel (`home/umbriel.nix`, written to `~/.config/umbriel/config.toml`). Every workspace tiles (`"dwindle"`): every window shares the screen, each new one splitting the focused one, so all stay visible together. `umbriel msg workspace-set-layout scrolling` turns the current workspace into a scrolling strip by hand (each window a column of its own width) until the next login; `dwindle` switches it back. Windows have 1px frames, square corners and Umbriel's default animations. Its window-frame colours come from Noctalia's Umbriel template (`~/.config/umbriel/noctalia.toml`). `umbriel config validate` checks the config by hand; `umbriel windows` lists open windows and their app ids.
@@ -945,6 +946,29 @@ folder. Neovim needs none of this: it ships its own nil and nixfmt.
 
 Builds run at idle CPU and disk priority (`nix.daemonCPUSchedPolicy` / `daemonIOSchedClass` in
 `modules/nixos/nix.nix`), so the desktop stays usable while something compiles.
+
+## Wallpapers and colours (Wallhaven)
+
+- **Wallhaven:** `SUPER+W`, or the photo button in the bar after the wallpaper picker, opens
+  Noctalia's Wallhaven plugin: search [wallhaven.cc](https://wallhaven.cc) by tag, filter, pick an
+  image and drag the crop box to fit the screen. It is saved to `~/Pictures/Wallpapers` and set on
+  every screen. Only safe-for-work results (no API key is set).
+- **Colours follow the wallpaper** (`theme.source = "wallpaper"` in `home/noctalia.nix`): every
+  time the wallpaper changes, Noctalia makes a new palette from it and applies it to the bar,
+  panels, notifications and lock screen, and writes it for Umbriel's window frames
+  (`~/.config/umbriel/noctalia.toml`), Luciole (`~/.config/luciole/colors.toml`) and Ghostty
+  (`~/.config/ghostty/themes/noctalia-wallpaper`, included by `home/session.nix`; open terminals
+  reload). The first wallpaper is still the night Great Wave.
+- **What stays Kanagawa:** Neovim, Zed, Firefox, the GTK parts of Ghostty and Firefox, the login
+  screen, bootvine and the text console. Stylix sets those at build time, so they can't change
+  with the wallpaper.
+- **The plugin itself** comes from Noctalia's official plugins repository, pinned as the
+  `noctalia-plugins` input in `flake.nix` and read from the Nix store: Noctalia never clones or
+  updates plugins by itself (`plugins.auto_update = "none"`). `nix flake update noctalia-plugins`
+  updates it; it needs a Noctalia that supports the plugin's API level. It runs `python3` and
+  ImageMagick, which are on Noctalia's PATH only.
+- **Back to fixed colours:** remove the `theme.source` line in `home/noctalia.nix`; Noctalia then
+  uses Stylix's palette again.
 
 ## The Noctalia stack: where it comes from
 

@@ -89,6 +89,14 @@
       url = "github:noctalia-dev/luciole";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Noctalia's official plugins (home/noctalia.nix uses Wallhaven from it). Plain files, not a
+    # flake. Pinned here so Noctalia reads them read-only from the Nix store and never fetches or
+    # updates plugins by itself; `nix flake update noctalia-plugins` updates them.
+    noctalia-plugins = {
+      url = "github:noctalia-dev/official-plugins";
+      flake = false;
+    };
   };
 
   outputs =

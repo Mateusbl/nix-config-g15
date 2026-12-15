@@ -8,11 +8,19 @@
 # stopped with Umbriel). Keys for it are in home/umbriel.nix (`noctalia msg ...`); its
 # Settings window changes things at runtime on top of what is set here.
 #
-# Colours, font, opacity and wallpaper come from Stylix (its `noctalia` target, on automatically):
-# the palette becomes a custom Noctalia palette and the night Great Wave wallpaper (modules/nixos/stylix.nix)
-# is the default wallpaper. Noctalia passes that palette on to Umbriel's borders and to Luciole
-# through its built-in templates (below).
-{ inputs, pkgs, ... }:
+# Font, opacity and the first wallpaper come from Stylix (its `noctalia` target, on automatically);
+# the night Great Wave (modules/nixos/stylix.nix) is the wallpaper until you pick another. The
+# colours follow the wallpaper: Noctalia makes a palette from the current wallpaper every time it
+# changes (in its picker or from Wallhaven, below) and passes it on through templates to Umbriel's
+# borders, Luciole and Ghostty. Everything else (Neovim, Zed, Firefox, the login screen, bootvine)
+# keeps Stylix's Kanagawa palette, fixed at build time.
+{
+  config,
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   # The home-manager module comes from Noctalia's flake; the program is the release packaged in
@@ -22,6 +30,11 @@
   programs.noctalia = {
     enable = true;
     package = pkgs.noctalia;
+    # On Noctalia's PATH only: the Wallhaven plugin crops the picked image with these.
+    extraPackages = with pkgs; [
+      python3
+      imagemagick
+    ];
 
     systemd.enable = true; # a session service, started and stopped with Umbriel
     # The settings below are checked with `noctalia config validate` while building, so a wrong
@@ -51,8 +64,36 @@
       bar.default = {
         background_opacity = 0.6;
         compositor_blur = true;
-
+        # Noctalia's default left side, plus the Wallhaven button after the wallpaper picker.
+        start = [
+          "launcher"
+          "wallpaper"
+          "wallhaven"
+          "workspaces"
+        ];
       };
+      # The Wallhaven button: a widget from the plugin (below); a click opens its browser.
+      widget.wallhaven.type = "noctalia/wallhaven:wallhaven";
+
+      # Plugins: only Noctalia's official plugins, read from the Nix store (the `noctalia-plugins`
+      # input in flake.nix). This list replaces Noctalia's default git sources, so it never clones
+      # or updates plugins by itself; `nix flake update noctalia-plugins` updates them.
+      plugins = {
+        enabled = [ "noctalia/wallhaven" ];
+        auto_update = "none";
+        source = [
+          {
+            name = "official";
+            kind = "path";
+            location = "${inputs.noctalia-plugins}";
+            enabled = true;
+          }
+        ];
+      };
+      # Wallhaven (wallhaven.cc): search, pick, crop to the screen; the image is saved in
+      # ~/Pictures/Wallpapers and becomes the wallpaper on every screen. Only safe-for-work results
+      # (no API key set).
+      plugin_settings."noctalia/wallhaven".download_dir = "~/Pictures/Wallpapers";
 
       # Idle, with Fedora's (GNOME's) timings: lock and screen off at 5 minutes, suspend at 15,
       # on battery and on the charger. The screen fades for 5 s first; any input cancels.
@@ -78,15 +119,33 @@
         };
       };
 
-      # Built-in templates: Noctalia writes its palette (Stylix's) for these programs and they reload
-      # it by themselves: ~/.config/umbriel/noctalia.toml (window borders, the overview; included
-      # by home/umbriel.nix) and ~/.config/luciole/colors.toml (the file manager).
+      # Colours from the current wallpaper instead of Stylix's palette (which the Stylix target
+      # selects; mkForce wins over it). "m3-content" is Noctalia's default generator.
+      theme.source = lib.mkForce "wallpaper";
+
+      # Templates: Noctalia writes the palette for these programs every time it changes, and they
+      # reload it by themselves.
+      #   built-in: ~/.config/umbriel/noctalia.toml (window borders, the overview; included by
+      #   home/umbriel.nix) and ~/.config/luciole/colors.toml (the file manager).
+      #   ghostty: Noctalia's own Ghostty template, as a user template that only writes
+      #   ~/.config/ghostty/themes/noctalia-wallpaper (included by home/session.nix) and reloads
+      #   open terminals. The built-in one would also edit Ghostty's config file, which
+      #   home-manager keeps read-only.
       theme.templates = {
         enable_builtin_templates = true;
         builtin_ids = [
           "umbriel"
           "luciole"
         ];
+        user.ghostty =
+          let
+            dir = "${config.programs.noctalia.package}/share/noctalia/assets/templates/ghostty";
+          in
+          {
+            input_path = "${dir}/ghostty";
+            output_path = "$XDG_CONFIG_HOME/ghostty/themes/noctalia-wallpaper";
+            post_hook = "bash ${dir}/reload.sh";
+          };
       };
 
       # Low-battery notifications at 20%, then (fixed) critical at 5% and 2%. UPower hibernates

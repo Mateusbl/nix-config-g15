@@ -52,6 +52,10 @@
       cursor-style = "block";
       cursor-style-blink = false;
       mouse-hide-while-typing = true;
+      # Colours from the wallpaper: Noctalia writes this file (home/noctalia.nix) and reloads
+      # Ghostty. It is read after the rest, so it wins over Stylix's Kanagawa theme; `?` makes it
+      # optional, so before Noctalia first writes it Ghostty simply keeps Kanagawa.
+      config-file = "?themes/noctalia-wallpaper";
     };
   };
 
