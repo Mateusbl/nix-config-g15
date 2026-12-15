@@ -7,7 +7,7 @@ My NixOS flake for a **Dell G15 5511** (Intel TigerLake-H + NVIDIA RTX 3050 Mobi
 - **Disks:** declared with [disko](https://github.com/nix-community/disko): LUKS + btrfs, plus encrypted swap used for hibernation
 - **User environment:** home-manager as a NixOS module
 - **Gaming:** Steam with Proton-GE (`modules/nixos/gaming.nix`), games on the NVIDIA card through `nvidia-offload`
-- **Editor:** Neovim (nixvim) set up for Java/Spring, Python (Django, FastAPI) and TypeScript/React/Angular. Project toolchains come from each project's devenv
+- **Editor:** Zed as a second editor (`home/editor/zed.nix`, see [Zed](#zed)). Neovim (nixvim), the default, set up for Java/Spring, Python (Django, FastAPI) and TypeScript/React/Angular. Project toolchains come from each project's devenv
 
 Rules for working on this repository (also for AI assistants) are in `CLAUDE.md`.
 
@@ -47,6 +47,7 @@ home/                          home-manager modules, one topic per file
   umbriel.nix                  Umbriel compositor: keys, keyboard/touchpad, laptop screen, window rules
   noctalia.nix                 Noctalia shell: bar, notifications, launcher, lock, idle, wallpaper, OSD, weather
   editor/neovim/               nixvim, one file per topic (see the Editor section)
+  editor/zed.nix               Zed: settings, language servers, the nix extension (see the Editor section)
   luciole.nix                  Luciole file manager (also the open/save dialog), file viewers
   identity.nix                 name + email, shared by git.nix and jujutsu.nix
   jujutsu.nix                  jj (colocated with git), jjui, SSH agent
@@ -739,6 +740,28 @@ my.neovim.languages.python.testRunner = "django"; # default "pytest"
 my.neovim.optional.http.enable = true;            # also: database
 ```
 
+### Zed
+
+`home/editor/zed.nix` installs Zed (`zeditor` in a terminal, or from the launcher), a second
+editor: Neovim stays `$EDITOR`. It is native Wayland with its own toolkit (no GTK/Qt), and Stylix
+gives it the Kanagawa colours and the fonts. Settings changed in Zed's own Settings are kept; the
+ones in `zed.nix` are written over them at every `nrs`.
+
+- **Projects:** Zed loads a project's devenv through direnv (`direnv allow` once, as for Neovim),
+  so its language servers and formatters come from there. Zed asks once whether to trust a
+  project folder: trust it, or its `.zed/settings.json` and language servers are not used.
+- **Nix:** the "nix" extension, installed by Zed from zed.dev on the first start (the only
+  extension it installs by itself), with nixd and nixfmt (format on save). This repo's
+  `.zed/settings.json` also points nixd at the flake (see
+  [Working on this repo](#working-on-this-repo-devenv-zed)).
+- **No other downloads where avoidable:** extensions may run programs but not download files or
+  npm packages, extension suggestions are off, and Zed gets the language-agnostic servers on its
+  own PATH (JSON/CSS/HTML, YAML, Bash with shellcheck), which its built-in support uses instead
+  of downloading them. A language with no server anywhere on PATH (a project without a devenv)
+  can still make Zed download one.
+- **Telemetry:** crash reports and usage statistics are off. Zed's AI features are left as Zed
+  ships them, unused by this config.
+
 ## Files: Luciole
 
 `home/luciole.nix` installs [Luciole](https://github.com/noctalia-dev/luciole), the Noctalia
@@ -916,8 +939,7 @@ formats with nixfmt on save, and points nixd at this flake: package names from t
 nixpkgs, and completion and docs for the NixOS options of `g15` and for home-manager's options
 inside it. The first completion in a session is slow while nixd evaluates the flake. If Zed shows
 `nixd` as not found, the environment was not loaded: check `direnv allow` was run, then reopen the
-folder. Zed itself is not installed by this config. Neovim needs none of this: it ships its own
-nil and nixfmt.
+folder. Neovim needs none of this: it ships its own nil and nixfmt.
 
 ## Nix builds
 
