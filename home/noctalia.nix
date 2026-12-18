@@ -13,8 +13,9 @@
 # colours follow the wallpaper: Noctalia makes a palette from the current wallpaper every time it
 # changes (in its picker or from Wallhaven, below) and passes it on through templates to Umbriel's
 # borders, Luciole, Ghostty, GTK, Neovim, Firefox and the login screen (theme.templates and
-# shell.greeter_sync below). Only bootvine and the text console keep Stylix's Kanagawa palette:
-# they run before the session, so they are fixed at build time.
+# shell.greeter_sync below). Only bootvine and the text console keep Stylix's palette (which
+# Noctalia made from the first wallpaper, modules/nixos/stylix.nix): they run before the session,
+# so they are fixed at build time.
 {
   config,
   inputs,

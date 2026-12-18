@@ -11,7 +11,7 @@ return {
   base04 = "{{colors.on_surface_variant.default.hex}}", -- dark foreground
   base05 = "{{colors.on_surface.default.hex}}", -- text
   base06 = "{{colors.on_surface.default.hex}}",
-  base07 = "{{colors.surface_container_highest.default.hex}}",
+  base07 = "{{colors.on_surface.default.hex}}", -- lightest (bright white in terminals)
   base08 = "{{colors.terminal_normal_red.default.hex}}", -- errors
   base09 = "{{colors.terminal_bright_yellow.default.hex}}", -- numbers, constants
   base0A = "{{colors.terminal_normal_yellow.default.hex}}", -- warnings

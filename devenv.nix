@@ -27,4 +27,9 @@
   scripts.flake-check.exec = ''
     nix flake check --no-build "$@"
   '';
+  # `stylix-scheme`: regenerate Stylix's colours from the wallpaper with Noctalia's generator
+  # (scripts/stylix-scheme.sh); run it after changing the wallpaper, then commit the result.
+  scripts.stylix-scheme.exec = ''
+    ./scripts/stylix-scheme.sh
+  '';
 }

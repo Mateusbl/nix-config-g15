@@ -159,6 +159,16 @@ jobs:
           [ "$colours" -gt 16 ] || fail "the screen is (nearly) blank"
           kill "$greeter_pid" "$sway_pid"
 
+      # Stylix's colours (modules/nixos/stylix-scheme.json) must be what Noctalia's palette
+      # generator makes from Stylix's wallpaper with the locked Noctalia: a changed wallpaper or a
+      # Noctalia update without running `stylix-scheme` (scripts/stylix-scheme.sh) fails here.
+      - name: Stylix colours match the wallpaper (Noctalia)
+        if: steps.changes.outputs.full == 'true'
+        run: |
+          ./scripts/stylix-scheme.sh
+          git diff --exit-code modules/nixos/stylix-scheme.json \
+            || { echo "::error::run scripts/stylix-scheme.sh and commit modules/nixos/stylix-scheme.json"; exit 1; }
+
       # The desktop shell (Noctalia, home/noctalia.nix) with the config, palette and wallpaper the
       # laptop gets, on a headless sway. Noctalia draws with OpenGL ES; the runner has no GPU, so
       # it gets Mesa's software renderer (llvmpipe) while sway itself draws in software. It must

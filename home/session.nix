@@ -53,8 +53,8 @@
       cursor-style-blink = false;
       mouse-hide-while-typing = true;
       # Colours from the wallpaper: Noctalia writes this file (home/noctalia.nix) and reloads
-      # Ghostty. It is read after the rest, so it wins over Stylix's Kanagawa theme; `?` makes it
-      # optional, so before Noctalia first writes it Ghostty simply keeps Kanagawa.
+      # Ghostty. It is read after the rest, so it wins over Stylix's theme; `?` makes it optional,
+      # so before Noctalia first writes it Ghostty keeps Stylix's colours (the first wallpaper's).
       config-file = "?themes/noctalia-wallpaper";
     };
   };
@@ -100,7 +100,7 @@
   # off (rofi is not used; Noctalia has the launcher).
   stylix.targets.rofi.enable = false;
   stylix.targets.river.enable = false;
-  # GTK (Firefox's menus and dialogs, Ghostty): Stylix's Kanagawa colours, then the wallpaper's
+  # GTK (Firefox's menus and dialogs, Ghostty): Stylix's colours, then the current wallpaper's
   # palette on top. Noctalia writes ~/.config/gtk-{3,4}.0/noctalia.css at every wallpaper change
   # (home/noctalia.nix); importing it here means Noctalia never edits gtk.css itself, which
   # home-manager keeps read-only. GTK windows opened after a change get the new colours.
