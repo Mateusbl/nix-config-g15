@@ -3,18 +3,16 @@
 # screen, bootvine, the text console ... all take their colours and fonts from here. The shapes
 # are plain: square corners everywhere (Umbriel, Noctalia, GTK in home/session.nix).
 #
-# The colours come from Noctalia: its palette generator makes them from the wallpaper below
-# (scripts/stylix-scheme.sh writes ./stylix-scheme.json), the same way the running shell makes
-# its palette from the current wallpaper. So before any wallpaper change, and everywhere
-# Noctalia cannot reach live (bootvine, the console, programs opened before Noctalia starts),
-# the colours are the ones Noctalia would pick for this picture.
+# The colours come from Noctalia: every time the wallpaper changes, Noctalia makes a palette from
+# it and writes it into this repo as ./stylix-scheme.json (home/noctalia.nix, the `stylix`
+# template). Everything Noctalia reaches follows at once; the rest (bootvine, the text console)
+# follows at the next `nrs`, which reads the new file. Commit the file when you like the colours.
 { lib, pkgs, ... }:
 
 let
-  # Generated, do not edit by hand: run `stylix-scheme` (devenv) after changing the wallpaper and
-  # commit the file; CI fails if it does not match. Read from a committed file rather than built
-  # during evaluation, which would need a build before CI's evaluation step
-  # (`nix flake check --no-build`).
+  # Written by Noctalia, do not edit by hand (`stylix-scheme` in the devenv makes it again from the
+  # wallpaper below). A file in the repo rather than something built during evaluation, which
+  # would need a build before CI's evaluation step (`nix flake check --no-build`).
   scheme = lib.importJSON ./stylix-scheme.json;
 
   # Wallpaper: Hokusai's "The Great Wave off Kanagawa" (c. 1831, public domain; the Wikimedia
@@ -22,7 +20,7 @@ let
   # dimmed to a moonlit grey, the opening in the clouds and the sky in ink blues with a moon, the spray as stars, and the wave tinted by moonlight. Cropped
   # to 16:9 and scaled to 1920x1080, the size of both screens, so nothing is scaled at runtime. It is
   # stored finished in the repo (assets/wallpapers/), so nothing is downloaded or processed while
-  # building. To use another picture, change this path and run `stylix-scheme`.
+  # building. It is only the first wallpaper: pick others with Noctalia (SUPER+W for Wallhaven).
   wallpaper = ../../assets/wallpapers/great-wave-night.jpg;
 in
 {

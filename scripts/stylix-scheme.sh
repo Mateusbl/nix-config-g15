@@ -1,14 +1,9 @@
 #!/usr/bin/env bash
-# Writes modules/nixos/stylix-scheme.json: Stylix's base16 colours, made by Noctalia's own palette
-# generator from Stylix's wallpaper (stylix.image), so everything Stylix themes matches what
-# Noctalia makes from the same picture. Same generator and settings as the running shell
-# (home/noctalia.nix: "m3-content", standard terminal colours, dark) and the same colour roles as
-# Neovim's live palette (home/noctalia-templates/nvim-palette.lua).
-#
-# Run it (`stylix-scheme` in the devenv) after changing the wallpaper in modules/nixos/stylix.nix
-# or after a flake update that changes Noctalia, and commit the result. CI runs it too and fails
-# if the committed file differs. The file is committed instead of generated during the build:
-# reading a build result while evaluating would need a build before CI's evaluation step.
+# Writes modules/nixos/stylix-scheme.json from the first wallpaper (stylix.image), with Noctalia's
+# palette generator and the same settings as the running shell (home/noctalia.nix: "m3-content",
+# standard terminal colours, dark). Normally Noctalia writes that file itself at every wallpaper
+# change; this is for going back to the first wallpaper's colours, or for a machine where
+# Noctalia isn't running. `stylix-scheme` in the devenv runs it.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 

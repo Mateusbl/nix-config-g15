@@ -18,6 +18,7 @@
 # so they are fixed at build time.
 {
   config,
+  osConfig,
   inputs,
   lib,
   pkgs,
@@ -40,6 +41,17 @@ let
         rm -f "$file"
       fi
     done
+  '';
+
+  # Run by Noctalia after it writes Stylix's palette: copies it into this repo
+  # (modules/nixos/stylix-scheme.json, read by modules/nixos/stylix.nix), so the next `nrs`
+  # rebuilds everything Stylix themes with the current wallpaper's colours. Skipped when the repo
+  # is not checked out at the path nh rebuilds from.
+  exportToStylix = pkgs.writeShellScript "noctalia-export-stylix" ''
+    repo=${lib.escapeShellArg osConfig.programs.nh.flake}
+    [ -d "$repo/modules/nixos" ] || exit 0
+    cp "''${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/stylix-scheme.json" \
+      "$repo/modules/nixos/stylix-scheme.json"
   '';
 in
 {
@@ -164,6 +176,9 @@ in
       #   pywalfox: ./noctalia-templates/pywalfox.json, the colours for Firefox's Pywalfox
       #   extension (home/session.nix), in pywal's format; Noctalia is the extension's helper
       #   program and tells it to update (post_action).
+      #   stylix: ./noctalia-templates/stylix-scheme.json, the palette as Stylix's base16 scheme,
+      #   copied into the repo (exportToStylix above). What runs before the session (bootvine,
+      #   the console) can't change live: it follows at the next `nrs`.
       # The templates are written in this repo, not downloaded from Noctalia's community list.
       theme.templates = {
         enable_builtin_templates = true;
@@ -191,6 +206,11 @@ in
           input_path = "${./noctalia-templates/pywalfox.json}";
           output_path = "$XDG_CACHE_HOME/wal/colors.json";
           post_action = "firefox-theme";
+        };
+        user.stylix = {
+          input_path = "${./noctalia-templates/stylix-scheme.json}";
+          output_path = "$XDG_STATE_HOME/noctalia/stylix-scheme.json";
+          post_hook = "${exportToStylix}";
         };
       };
       # The terminal colours (red, green, ... in Ghostty, and Neovim's syntax colours) keep their
