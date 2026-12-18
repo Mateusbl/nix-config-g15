@@ -803,6 +803,8 @@ project's file manager (native, no GTK/Qt). It is the only file manager.
 - Portals (`modules/nixos/desktop.nix`): Umbriel's own portal handles screenshots, screen sharing (with its own window/screen picker) and global shortcuts; open/save dialogs are Luciole; secrets are oo7. There is no GTK portal.
 - No Qt theme and no `nvidia-settings`: nothing installed uses Qt, and `nvidia-smi` shows the GPU's state in a terminal.
 - Night light is in Noctalia's control center (or `noctalia msg nightlight-toggle`).
+- The audio visualizer (media in the bar and the control center) runs at 120 frames per second,
+  the laptop screen's refresh rate (`audio.spectrum_frame_rate` in `home/noctalia.nix`).
 - Weather (Noctalia, `home/noctalia.nix`): `location.address = "Mendes, RJ"`, in metric units. It shows in the control center's Weather tab. Noctalia turns the address into coordinates through its own server (`api.noctalia.dev`); the forecast comes from Open-Meteo. To send nothing to Noctalia's server, replace `address` with `latitude`/`longitude`.
 - Optional, off by default, in `home/desktop-extras.nix`: `my.desktop.screenRecorder.enable`, wf-recorder on `SUPER+SHIFT+R`. It records a region and encodes on the CPU, so it works with the NVIDIA hybrid setup.
 
