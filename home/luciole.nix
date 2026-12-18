@@ -10,9 +10,12 @@
 {
   imports = [ inputs.luciole.homeModules.default ];
 
-  # The module installs the package from the same flake (no settings: Luciole's defaults, changed
-  # in its Settings window).
-  programs.luciole.enable = true;
+  # The module comes from Luciole's flake; the program is the release packaged in nixpkgs
+  # (ready-built on cache.nixos.org). No settings: Luciole's defaults, changed in its Settings window.
+  programs.luciole = {
+    enable = true;
+    package = pkgs.luciole;
+  };
 
   # Viewers files open with (double-click in Luciole, or `xdg-open`).
   home.packages = with pkgs; [

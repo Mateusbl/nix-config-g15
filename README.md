@@ -3,11 +3,11 @@
 My NixOS flake for a **Dell G15 5511** (Intel TigerLake-H + NVIDIA RTX 3050 Mobile).
 
 - **Desktop:** the Noctalia stack, all native programs (no GTK/Qt): the Umbriel compositor (`home/umbriel.nix`), greetd with Noctalia's login screen (noctalia-greeter), the Luciole file manager, which is also every app's open/save dialog (`home/luciole.nix`), and the Noctalia shell (`home/noctalia.nix`): bar, notifications, launcher, control center, lock screen, idle, wallpaper, OSD, clipboard history, screenshots with an annotation editor, session menu and password prompts, in one program. Ghostty and Firefox are the only GTK apps; the PDF viewer and text editing are terminal programs
-- **Theme:** the Kanagawa colour scheme everywhere (`modules/nixos/stylix.nix`, copied from nixpkgs' `base16-schemes/kanagawa.yaml`: dark ink-blue background, warm paper-white text, soft blues, greens and reds), with plain shapes: JetBrains Mono everywhere, square corners and thin 1px frames, Noctalia in the palette (Stylix's `noctalia` target), Papirus icons with cyan folders, the Bibata cursor, Terminus on the text console. The wallpaper is Hokusai's *Great Wave off Kanagawa* turned into a night scene (a moonlit cloud bank, the moon in the opening of the clouds, the spray as stars), stored finished in `assets/wallpapers/` at 1920×1080 (the size of both screens); bootvine, the login and lock screen, Umbriel's window frames and Luciole follow the same scheme (the last two through Noctalia's templates). To try another scheme, replace the colours in `stylix.nix` (e.g. with `kanagawa-dragon.yaml`'s from nixpkgs' `base16-schemes`, the darker variant)
+- **Theme:** colours from the wallpaper everywhere. Noctalia makes a palette from the current wallpaper and applies it live to the desktop, Ghostty, GTK, Neovim, Firefox and the login screen, and writes it into this repo as Stylix's scheme (`modules/nixos/stylix-scheme.json`, read by `modules/nixos/stylix.nix`), so the next `nrs` rebuilds everything else (bootvine, the text console) with it too (see [Wallpapers and colours](#wallpapers-and-colours-wallhaven)). Plain shapes: JetBrains Mono everywhere, square corners and thin 1px frames, Papirus icons with cyan folders, the Bibata cursor, Terminus on the text console. The first wallpaper is Hokusai's *Great Wave off Kanagawa* turned into a night scene (a moonlit cloud bank, the moon in the opening of the clouds, the spray as stars), stored finished in `assets/wallpapers/` at 1920×1080 (the size of both screens). New wallpapers come from Noctalia's picker or Wallhaven (`SUPER+W`)
 - **Disks:** declared with [disko](https://github.com/nix-community/disko): LUKS + btrfs, plus encrypted swap used for hibernation
 - **User environment:** home-manager as a NixOS module
 - **Gaming:** Steam with Proton-GE (`modules/nixos/gaming.nix`), games on the NVIDIA card through `nvidia-offload`
-- **Editor:** Neovim (nixvim) set up for Java/Spring, Python (Django, FastAPI) and TypeScript/React/Angular. Project toolchains come from each project's devenv
+- **Editor:** Neovim (nixvim), set up for Java/Spring, Python (Django, FastAPI) and TypeScript/React/Angular. Project toolchains come from each project's devenv
 
 Rules for working on this repository (also for AI assistants) are in `CLAUDE.md`.
 
@@ -41,11 +41,13 @@ modules/nixos/                 shared system modules, one topic per file
   podman.nix                   rootless Podman with docker compat
   gaming.nix                   Steam with Proton-GE
   stylix.nix                   theme, fonts, opacity
+  stylix-scheme.json           Stylix's colours, written by Noctalia at every wallpaper change (do not edit)
   users.nix                    user account, zsh, sudo-rs
 home/                          home-manager modules, one topic per file
   shell.nix  git.nix  cli.nix  session.nix
   umbriel.nix                  Umbriel compositor: keys, keyboard/touchpad, laptop screen, window rules
   noctalia.nix                 Noctalia shell: bar, notifications, launcher, lock, idle, wallpaper, OSD, weather
+  noctalia-templates/          colour templates Noctalia fills from the wallpaper (Neovim, Firefox, Stylix)
   editor/neovim/               nixvim, one file per topic (see the Editor section)
   luciole.nix                  Luciole file manager (also the open/save dialog), file viewers
   identity.nix                 name + email, shared by git.nix and jujutsu.nix
@@ -58,8 +60,11 @@ secrets/
 .sops.yaml                     which age key sops encrypts to
 scripts/
   vm-restore-test.sh           run inside the VM test: restores the SSH key and checks it on GitHub
+  stylix-scheme.sh             makes stylix-scheme.json from the first wallpaper again (devenv: `stylix-scheme`)
 assets/wallpapers/             the wallpaper (the night Great Wave), stored finished
 docs/                          Neovim docs, devshell contract, jj and oo7 notes, open questions
+devenv.nix, devenv.yaml        tools for working on this repo (nil, nixfmt, sops, ...), see below
+.envrc                         loads that devenv through direnv
 ```
 
 ## Installation
@@ -257,9 +262,9 @@ Every step from a blank USB stick to the finished desktop:
    ```
 
 7. **Install.** `nh` cannot install onto a new disk, so this step uses NixOS's own installer,
-   `nixos-install`, with Nix's plain output. It downloads the system and compiles Noctalia, its
-   greeter, Umbriel, Luciole, bootvine and lanzaboote, so expect 30 to 60 minutes with every
-   CPU thread busy.
+   `nixos-install`, with Nix's plain output. It downloads the system (the Noctalia stack
+   included, see [The Noctalia stack: where it comes from](#the-noctalia-stack-where-it-comes-from))
+   and compiles bootvine and lanzaboote, so allow some time.
 
    First put the age key back, so the new system can decrypt its secrets (your SSH key, see
    [Secrets in the repo](#secrets-in-the-repo-sops-nix)). Both commands ask for the age key's
@@ -285,8 +290,7 @@ Every step from a blank USB stick to the finished desktop:
 
    - `--max-jobs 2 --cores 6`: at most 2 packages built at once, 6 compiler threads each (12, the
      G15's thread count). Without it Nix runs one build per thread, each using every thread,
-     and compiling Noctalia, Umbriel, Luciole, the greeter and bootvine together runs out of RAM
-     (the USB stick has no swap). Only the install is limited: later builds with `nh` (`nrt`,
+     and the compiles can run out of RAM (the USB stick has no swap). Only the install is limited: later builds with `nh` (`nrt`,
      `nrs`) run at full width.
    - `--no-root-passwd`: no root password is needed. Your user is an admin through the `wheel`
      group, and step 8 sets its password.
@@ -677,11 +681,11 @@ Updates need nothing extra afterwards: every `nrs` signs the new generation.
 | `languages/java.nix` | jdtls (workspace per project), Java debugging/tests, Spring Boot run task |
 | `languages/python.nix` | pyright, ruff, debugpy, pytest or Django runner, Django templates |
 | `languages/web.nix` | vtsls, ESLint, Tailwind, biome/prettier, js-debug, jest/vitest |
-| `languages/nix.nix`, `languages/config-files.nix` | nil, nixfmt; JSON/YAML (SchemaStore), TOML, Markdown, shell, Docker, HTML/CSS |
+| `languages/nix.nix`, `languages/config-files.nix` | nixd (completes this machine's NixOS/home-manager options), nixfmt; JSON/YAML (SchemaStore), TOML, Markdown, shell, Docker, HTML/CSS |
 | `optional.nix` | off by default: kulala (HTTP), vim-dadbod-ui (databases) |
 | `performance.nix` | Lua loader, byte-compiled config, merged plugin directory |
 
-**Who provides what.** The editor installs only language-agnostic tools: nil, nixfmt,
+**Who provides what.** The editor installs only language-agnostic tools: nixd, nixfmt,
 lua-language-server, stylua, bash-language-server, shellcheck, shfmt, taplo, marksman,
 mdformat, and the JSON/YAML/HTML/CSS/Docker servers. Each project's devenv provides its own
 JDK, jdtls, Python, pyright, ruff, Node, vtsls, eslint, prettier, debug adapters and test
@@ -765,6 +769,7 @@ project's file manager (native, no GTK/Qt). It is the only file manager.
 | `SUPER+/` | cheat sheet of every desktop key: the list Umbriel shows when it starts (any key closes it) |
 | `SUPER+D` | launcher (Noctalia): apps; `/calc`, `/emo`, `/win`, `/wall`, `/session` switch to maths, emoji, windows, wallpapers, session actions |
 | `SUPER+A` | control center (Noctalia): volume, Wi-Fi, Bluetooth, brightness, power profile, night light, media |
+| `SUPER+W` | Wallhaven wallpaper browser (Noctalia plugin) |
 | `ALT+Tab` | window switcher (Noctalia), most recently used first: hold `ALT`, press `Tab` to move on, release to switch; `SHIFT` goes backwards |
 | `SUPER+1`…`SUPER+0` | workspaces 1–10; with `SHIFT`, move the window there |
 | three-finger swipe left/right | previous / next workspace |
@@ -784,10 +789,10 @@ project's file manager (native, no GTK/Qt). It is the only file manager.
 | `SUPER+M` | log out |
 | `SUPER+CTRL+Escape` | when a game or remote desktop has taken every key: give them back to the desktop (press again to undo) |
 
-- The bar is Noctalia's (`home/noctalia.nix`): launcher, wallpaper picker and workspaces on the left, the clock in the middle, and on the right media, tray, notifications, clipboard, Wi-Fi, Bluetooth, volume, brightness, battery, the control center and the session menu. Click a widget for its panel; Noctalia's Settings window (from the launcher or the control center) changes the layout at runtime, on top of what `home/noctalia.nix` sets.
+- The bar is Noctalia's (`home/noctalia.nix`): launcher, wallpaper picker, Wallhaven and workspaces on the left, the clock in the middle, and on the right media, tray, notifications, clipboard, Wi-Fi, Bluetooth, volume, brightness, battery, the control center and the session menu. Click a widget for its panel; Noctalia's Settings window (from the launcher or the control center) changes the layout at runtime, on top of what `home/noctalia.nix` sets.
 - Notifications are Noctalia's: popups with a history (the bell in the bar).
 - Bluetooth is on from boot; turn it off in the control center when you don't need it.
-- Login: greetd runs noctalia-greeter (`modules/nixos/greeter.nix`), Noctalia's login screen, in its own small compositor. It opens on `mateus` and the Umbriel session (both can be changed on the screen), and has the same colours, font, cursor and wallpaper as the desktop: Stylix has no target for it, so `greeter.nix` sets them from Stylix the same way Stylix sets them for the Noctalia shell. It shows on every screen, and power buttons (suspend, reboot, shut down) sit in a corner. If it ever fails to start, `Ctrl+Alt+F2` gives a text login. After login, Umbriel runs as a systemd user service (`umbriel.service`) that starts the session services (Noctalia, the portals) and stops them when you log out.
+- Login: greetd runs noctalia-greeter (`modules/nixos/greeter.nix`), Noctalia's login screen, in its own small compositor. It opens on `mateus` and the Umbriel session (both can be changed on the screen), with Stylix's font and cursor (set in `greeter.nix`; Stylix has no target for it). Its wallpaper and colours follow the desktop: Noctalia copies them to it at every wallpaper change (see [Wallpapers and colours](#wallpapers-and-colours-wallhaven)). It shows on every screen, and power buttons (suspend, reboot, shut down) sit in a corner. If it ever fails to start, `Ctrl+Alt+F2` gives a text login. After login, Umbriel runs as a systemd user service (`umbriel.service`) that starts the session services (Noctalia, the portals) and stops them when you log out.
 - Browser: Firefox (`home/session.nix`), with telemetry, studies, Pocket and sponsored content switched off and uBlock Origin installed by policy (Firefox fetches it from addons.mozilla.org and keeps it updated); `about:policies` shows what is set. It keeps cookies and history like a normal Firefox, and Firefox Sync works.
 - The lock screen is Noctalia's (`SUPER+L`, `SUPER+Escape`, after 5 idle minutes and before every suspend): it answers `loginctl lock-session` and locks before the lid or the power button suspends the laptop. It checks your password through the `login` PAM service, the same as the login screen, so the keyring stays unlocked. If it ever froze: `Ctrl+Alt+F2`, log in, run `systemctl --user restart noctalia` (a new lock screen can take over from a crashed one), lock again, then `Ctrl+Alt+F1`.
 - The compositor is Umbriel (`home/umbriel.nix`, written to `~/.config/umbriel/config.toml`). Every workspace tiles (`"dwindle"`): every window shares the screen, each new one splitting the focused one, so all stay visible together. `umbriel msg workspace-set-layout scrolling` turns the current workspace into a scrolling strip by hand (each window a column of its own width) until the next login; `dwindle` switches it back. Windows have 1px frames, square corners and Umbriel's default animations. Its window-frame colours come from Noctalia's Umbriel template (`~/.config/umbriel/noctalia.toml`). `umbriel config validate` checks the config by hand; `umbriel windows` lists open windows and their app ids.
@@ -897,10 +902,95 @@ builds would run out of memory).
 - Also: Secure Boot with your own keys (lanzaboote), full-disk encryption (LUKS), nftables
   firewall, rootless Podman, oo7 as the only keyring, and Firefox with telemetry off and uBlock Origin.
 
+## Working on this repo (devenv)
+
+The repo has its own devenv (`devenv.nix`), loaded by direnv when you `cd` into it. Run
+`direnv allow` once in `~/Code/nix-config`; the first load creates `devenv.lock` (commit it, so
+the tools stay pinned until you run `devenv update`). It gives:
+
+- `nil` (`nil diagnostics <file>`), `nixfmt` (the formatter CI checks with), `sops` and
+  `age` (secrets), `actionlint` (the CI workflow) and `shellcheck` (`scripts/`).
+- `nix-fmt`: formats every tracked `.nix` file (`nix-fmt --check` is CI's check).
+- `flake-check`: `nix flake check --no-build`, the same evaluation CI runs.
+- `stylix-scheme`: makes Stylix's colours again from the first wallpaper (`stylix.image`), e.g. to
+  go back to them; normally Noctalia writes them at every wallpaper change.
+
+Neovim needs none of this for Nix files: it ships its own nixd and nixfmt. nixd evaluates this
+flake (from `~/Code/nix-config`, where nh rebuilds from), so in any Nix file it completes and
+documents package names and every NixOS and home-manager option of `g15` (`K` shows an option's
+docs). The first completion after Neovim starts is slow while it evaluates; while the flake has an
+error, option completion stops until it is fixed.
+
 ## Nix builds
 
 Builds run at idle CPU and disk priority (`nix.daemonCPUSchedPolicy` / `daemonIOSchedClass` in
 `modules/nixos/nix.nix`), so the desktop stays usable while something compiles.
+
+## Wallpapers and colours (Wallhaven)
+
+- **Wallhaven:** `SUPER+W`, or the photo button in the bar after the wallpaper picker, opens
+  Noctalia's Wallhaven plugin: search [wallhaven.cc](https://wallhaven.cc) by tag, filter, pick an
+  image and drag the crop box to fit the screen. It is saved to `~/Pictures/Wallpapers` and set on
+  every screen. Only safe-for-work results (no API key is set).
+- **Colours follow the wallpaper** (`theme.source = "wallpaper"` in `home/noctalia.nix`): every
+  time the wallpaper changes, Noctalia makes a new palette from it and applies it to the bar,
+  panels, notifications and lock screen, and writes it for Umbriel's window frames
+  (`~/.config/umbriel/noctalia.toml`), Luciole (`~/.config/luciole/colors.toml`) and Ghostty
+  (`~/.config/ghostty/themes/noctalia-wallpaper`, included by `home/session.nix`; open terminals
+  reload). The first wallpaper is still the night Great Wave. Also:
+  - **Neovim:** `home/noctalia-templates/nvim-palette.lua` becomes
+    `~/.local/state/nvim/noctalia-palette.lua`; every open Neovim reloads it at once (Noctalia
+    sends it `SIGUSR1`, `home/editor/neovim/ui.nix`), the status line included. Without that
+    file (before the first change) Neovim uses Stylix's colours, which Noctalia made from the first
+    wallpaper.
+  - **GTK** (Firefox's and Ghostty's menus and dialogs): Noctalia's own GTK templates write
+    `~/.config/gtk-{3,4}.0/noctalia.css`, which Stylix's `gtk.css` imports (`home/session.nix`).
+    Windows opened after the change get the new colours.
+  - **Firefox:** the Pywalfox extension (installed by policy, like uBlock Origin) colours the
+    toolbars, tabs and new-tab page from `home/noctalia-templates/pywalfox.json`. The first time:
+    open Firefox once, then it updates by itself at every change. If it stays grey, open the
+    Pywalfox button and press "Fetch Pywal colors".
+  - **Login screen:** Noctalia copies the wallpaper and palette to the greeter at every change
+    (`shell.greeter_sync.auto_sync`), without a password prompt (`passwordless-sync-users` in
+    `modules/nixos/greeter.nix`). On a fresh install the login screen has the greeter's default
+    colours until the first wallpaper change (or a sync from the "Noctalia Greeter" part of
+    Noctalia's settings).
+  - Terminal colours (`theme.terminal_colors = "standard"`) keep their usual hues (red is red,
+    green is green), tinted towards the wallpaper, so Neovim's and the shell's colours still mean
+    the same thing.
+- **Stylix follows too:** Noctalia also writes the palette as Stylix's colour scheme into this
+  repo (`modules/nixos/stylix-scheme.json`, in `~/Code/nix-config`). bootvine and the text
+  console run before the session, so they can't change live: they take the new colours at the
+  next `nrs`. The file shows up as changed in `jj st`; commit it when you like the colours (or
+  `jj restore modules/nixos/stylix-scheme.json` to drop them).
+- **The plugin itself** comes from Noctalia's official plugins repository, pinned as the
+  `noctalia-plugins` input in `flake.nix` and read from the Nix store: Noctalia never clones or
+  updates plugins by itself (`plugins.auto_update = "none"`). `nix flake update noctalia-plugins`
+  updates it; it needs a Noctalia that supports the plugin's API level. It runs `python3` and
+  ImageMagick, which are on Noctalia's PATH only.
+- **Back to fixed colours:** remove the `theme.source` line in `home/noctalia.nix`; Noctalia then
+  uses Stylix's palette again (and passes it on through the same templates).
+
+## The Noctalia stack: where it comes from
+
+The programs (Noctalia, noctalia-greeter, Umbriel with its portal, Luciole) are the **releases
+packaged in nixpkgs**, downloaded ready-built from cache.nixos.org, so a rebuild compiles none of
+them. The Noctalia project's flakes (`noctalia`, `noctalia-greeter`, `umbriel`,
+`xdg-desktop-portal-umbriel`, `luciole` in `flake.nix`) stay only for their modules (the
+options in `home/noctalia.nix`, `home/umbriel.nix`, `home/luciole.nix`,
+`modules/nixos/greeter.nix`, `modules/nixos/desktop.nix`), and each module's `package` is set to
+`pkgs.<name>`.
+
+- **Versions:** they move when nixpkgs moves (`nix flake update nixpkgs`), and follow releases,
+  not each project's latest commit, so a fix merged upstream arrives with the next release.
+  `nix flake update noctalia` (etc.) only updates a module. If a module ever needs an option the
+  packaged release does not have yet, CI fails (Umbriel's and Noctalia's config checks, the
+  greeter test) before the laptop sees it.
+- **Luciole:** the nixpkgs build draws thumbnails and icons with the usual gdk-pixbuf/librsvg; the
+  flake's own build used glycin's sandboxed image loaders (and compiled librsvg locally for them).
+- **Back to the flakes' builds:** remove the `package = pkgs.…` lines (and `portalPackage` in
+  `desktop.nix`, and use the flake's Luciole package in its portal list); the modules then
+  install their own flake's package, compiled on this machine.
 
 ## Binary caches
 

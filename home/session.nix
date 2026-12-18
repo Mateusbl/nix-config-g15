@@ -52,6 +52,10 @@
       cursor-style = "block";
       cursor-style-blink = false;
       mouse-hide-while-typing = true;
+      # Colours from the wallpaper: Noctalia writes this file (home/noctalia.nix) and reloads
+      # Ghostty. It is read after the rest, so it wins over Stylix's theme; `?` makes it optional,
+      # so before Noctalia first writes it Ghostty keeps Stylix's colours (the first wallpaper's).
+      config-file = "?themes/noctalia-wallpaper";
     };
   };
 
@@ -65,6 +69,9 @@
     };
     # Privacy: no telemetry, studies, sponsored content or Pocket, and uBlock Origin installed
     # (Firefox fetches it from addons.mozilla.org and keeps it updated).
+    # Pywalfox (also from addons.mozilla.org) colours Firefox's toolbars, tabs and new-tab page
+    # from the wallpaper: Noctalia writes the palette (home/noctalia.nix) and is the extension's
+    # helper program, so nothing else is installed for it.
     policies = {
       DisableTelemetry = true;
       DisableFirefoxStudies = true;
@@ -76,6 +83,10 @@
       ExtensionSettings."uBlock0@raymondhill.net" = {
         installation_mode = "force_installed";
         install_url = "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi";
+      };
+      ExtensionSettings."pywalfox@frewacom.org" = {
+        installation_mode = "force_installed";
+        install_url = "https://addons.mozilla.org/firefox/downloads/latest/pywalfox/latest.xpi";
       };
     };
   };
@@ -89,8 +100,11 @@
   # off (rofi is not used; Noctalia has the launcher).
   stylix.targets.rofi.enable = false;
   stylix.targets.river.enable = false;
-  # GTK (Firefox's menus and dialogs, Ghostty): square corners like the rest of the desktop
-  # (modules/nixos/stylix.nix).
+  # GTK (Firefox's menus and dialogs, Ghostty): Stylix's colours, then the current wallpaper's
+  # palette on top. Noctalia writes ~/.config/gtk-{3,4}.0/noctalia.css at every wallpaper change
+  # (home/noctalia.nix); importing it here means Noctalia never edits gtk.css itself, which
+  # home-manager keeps read-only. GTK windows opened after a change get the new colours.
+  stylix.targets.gtk.extraCss = ''@import url("noctalia.css");'';
 
   # Volume, Wi-Fi, Bluetooth, brightness, media and power profiles are panels in Noctalia's bar
   # and control center, so no separate tools for them. wl-clipboard: `wl-copy`/`wl-paste` for the

@@ -1,54 +1,84 @@
 # Look and feel: colours, dashboard, notifications, statusline, bufferline, which-key.
 #
-# Colours come from Stylix (modules/nixos/stylix.nix), not from a colorscheme plugin.
-# Stylix's nixvim target loads mini.base16 with that palette; mini.base16 also themes
-# bufferline, which-key, neo-tree, blink.cmp, fzf-lua, noice, trouble, gitsigns and dap-ui.
-{ config, ... }:
+# Colours: Stylix's nixvim target loads mini.base16 with Stylix's palette (modules/nixos/stylix.nix)
+# when Neovim starts; mini.base16 also themes bufferline, which-key, neo-tree, blink.cmp, fzf-lua,
+# noice, trouble, gitsigns and dap-ui. On top of that the colours follow the wallpaper, live:
+# Noctalia writes the wallpaper's palette to ~/.local/state/nvim/noctalia-palette.lua
+# (home/noctalia.nix) and signals every running Neovim, which re-applies it (the Lua at the end).
+# Stylix's palette is only what you see before Noctalia has written that file.
+{ config, lib, ... }:
 
 let
   # The same base16 palette Stylix uses everywhere else (Ghostty, the bar, GTK, ...).
   c = config.lib.stylix.colors.withHashtag;
 
-  # A lualine theme built from the palette. lualine's "auto" theme guesses from
+  # The same 16 names as Lua expressions (`p.base00`, ...), to build the Lua versions of the
+  # lualine theme and the highlight groups below from the same Nix code.
+  luaPalette = lib.genAttrs (map (n: "base0${n}") [
+    "0"
+    "1"
+    "2"
+    "3"
+    "4"
+    "5"
+    "6"
+    "7"
+    "8"
+    "9"
+    "A"
+    "B"
+    "C"
+    "D"
+    "E"
+    "F"
+  ]) (k: lib.generators.mkLuaInline "p.${k}");
+  toLua = lib.generators.toLua { };
+
+  # A lualine theme built from a palette. lualine's "auto" theme guesses from
   # highlight groups and gets confused once Normal has no background.
   # Section "c" has no background so the statusline shows the terminal through it.
-  mode = color: {
-    a = {
-      fg = c.base00;
-      bg = color;
-      gui = "bold";
-    };
-    b = {
-      fg = c.base05;
-      bg = c.base02;
-    };
-    c = {
-      fg = c.base04;
-      bg = "NONE";
-    };
-  };
-  lualineTheme = {
-    normal = mode c.base0D;
-    insert = mode c.base0B;
-    visual = mode c.base0E;
-    replace = mode c.base08;
-    command = mode c.base0A;
-    terminal = mode c.base0C;
-    inactive = {
-      a = {
-        fg = c.base04;
-        bg = "NONE";
+  mkLualineTheme =
+    c:
+    let
+      mode = color: {
+        a = {
+          fg = c.base00;
+          bg = color;
+          gui = "bold";
+        };
+        b = {
+          fg = c.base05;
+          bg = c.base02;
+        };
+        c = {
+          fg = c.base04;
+          bg = "NONE";
+        };
       };
-      b = {
-        fg = c.base04;
-        bg = "NONE";
-      };
-      c = {
-        fg = c.base03;
-        bg = "NONE";
+    in
+    {
+      normal = mode c.base0D;
+      insert = mode c.base0B;
+      visual = mode c.base0E;
+      replace = mode c.base08;
+      command = mode c.base0A;
+      terminal = mode c.base0C;
+      inactive = {
+        a = {
+          fg = c.base04;
+          bg = "NONE";
+        };
+        b = {
+          fg = c.base04;
+          bg = "NONE";
+        };
+        c = {
+          fg = c.base03;
+          bg = "NONE";
+        };
       };
     };
-  };
+  lualineTheme = mkLualineTheme c;
 
   # Highlight groups that would otherwise paint an opaque block inside Ghostty
   # (terminal opacity 0.85). Floats and menus keep their base01 background on purpose:
@@ -61,6 +91,30 @@ let
     bg = "none";
     ctermbg = "none";
   };
+  # Group -> which palette colour its text keeps.
+  transparentGroups = {
+    # Stylix makes these transparent; the colours put the palette's text colour back.
+    Normal = "base05";
+    NonText = "base03";
+    SignColumn = "base03";
+    LineNr = "base03";
+    LineNrAbove = "base03";
+    LineNrBelow = "base03";
+    # Extra groups Stylix does not cover.
+    NormalNC = "base05"; # unfocused windows
+    EndOfBuffer = "base03";
+    FoldColumn = "base0C";
+    WinSeparator = "base02";
+    CursorLineNr = "base0D";
+    StatusLine = "base04";
+    StatusLineNC = "base03";
+    TabLineFill = "base03";
+    # neo-tree copies Normal when it starts, so it needs its own entries.
+    NeoTreeNormal = "base05";
+    NeoTreeNormalNC = "base05";
+    NeoTreeEndOfBuffer = "base03";
+  };
+  highlightsFor = palette: lib.mapAttrs (_: key: clear palette.${key}) transparentGroups;
 in
 {
   # Stylix makes Normal, the sign column and the number column transparent.
@@ -71,28 +125,55 @@ in
   };
 
   programs.nixvim = {
-    highlightOverride = {
-      # Stylix makes these transparent; the fg values put the palette colours back.
-      Normal = clear c.base05;
-      NonText = clear c.base03;
-      SignColumn = clear c.base03;
-      LineNr = clear c.base03;
-      LineNrAbove = clear c.base03;
-      LineNrBelow = clear c.base03;
-      # Extra groups Stylix does not cover.
-      NormalNC = clear c.base05; # unfocused windows
-      EndOfBuffer = clear c.base03;
-      FoldColumn = clear c.base0C;
-      WinSeparator = clear c.base02;
-      CursorLineNr = clear c.base0D;
-      StatusLine = clear c.base04;
-      StatusLineNC = clear c.base03;
-      TabLineFill = clear c.base03;
-      # neo-tree copies Normal when it starts, so it needs its own entries.
-      NeoTreeNormal = clear c.base05;
-      NeoTreeNormalNC = clear c.base05;
-      NeoTreeEndOfBuffer = clear c.base03;
-    };
+    highlightOverride = highlightsFor c;
+
+    # Live colours from the wallpaper (see the top of this file). Runs last, after the plugins
+    # are set up.
+    extraConfigLuaPost = ''
+      do
+        local palette_file = vim.fn.stdpath("state") .. "/noctalia-palette.lua"
+
+        -- The palette as mini.base16 colours, then the transparent groups and the lualine theme
+        -- rebuilt from it (generated from the same Nix code as the build-time ones above).
+        local function apply()
+          local ok, p = pcall(dofile, palette_file)
+          if not ok or type(p) ~= "table" then
+            return -- no palette written yet: keep Stylix's
+          end
+          require("mini.base16").setup({ palette = p })
+          for group, opts in pairs(${toLua (highlightsFor luaPalette)}) do
+            vim.api.nvim_set_hl(0, group, opts)
+          end
+          local has_lualine, lualine = pcall(require, "lualine")
+          if has_lualine then
+            local cfg = lualine.get_config()
+            cfg.options.theme = ${toLua (mkLualineTheme luaPalette)}
+            lualine.setup(cfg)
+          end
+        end
+
+        -- Noctalia's hook (home/noctalia.nix) sends SIGUSR1 to the Neovims listed in this
+        -- directory, one empty file per process id, removed when Neovim exits. A list rather
+        -- than `pkill nvim`: a Neovim without this handler (`nvim --clean`) would be killed by
+        -- the signal.
+        local dir = (vim.env.XDG_RUNTIME_DIR or vim.fn.stdpath("run")) .. "/nvim-noctalia"
+        vim.fn.mkdir(dir, "p")
+        local pid_file = dir .. "/" .. vim.fn.getpid()
+        local f = io.open(pid_file, "w")
+        if f then
+          f:close()
+        end
+        vim.api.nvim_create_autocmd("VimLeavePre", {
+          callback = function()
+            os.remove(pid_file)
+          end,
+        })
+        local signal = vim.uv.new_signal()
+        signal:start("sigusr1", vim.schedule_wrap(apply))
+
+        apply()
+      end
+    '';
 
     plugins = {
       # Breadcrumbs (file > class > method) in the window bar, like VS Code.

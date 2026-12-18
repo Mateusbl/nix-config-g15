@@ -162,6 +162,7 @@ in
         "Mod+E" = once "spawn luciole"; # file manager (home/luciole.nix)
         "Mod+D" = once (noctalia "panel-toggle launcher");
         "Mod+A" = once (noctalia "panel-toggle control-center");
+        "Mod+W" = once (noctalia "panel-toggle noctalia/wallhaven:browser"); # Wallhaven wallpapers
         "Mod+N" = once (noctalia "notification-dnd-toggle"); # do not disturb
         "Mod+V" = once "window-toggle-floating";
         "Mod+F" = once "window-toggle-fullscreen";

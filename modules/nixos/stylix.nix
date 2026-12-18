@@ -1,47 +1,26 @@
 # System-wide theme (Stylix). Neovim, Ghostty, Noctalia (bar, notifications, launcher, lock
 # screen, wallpaper), GTK, Umbriel's borders and Luciole (both through Noctalia), the login
-# screen, ... all take their colours and fonts from here, so changing it here re-themes
-# everything. The colours are Kanagawa; the shapes are plain: square corners everywhere
-# (Umbriel, Noctalia, GTK in home/session.nix).
-{ pkgs, ... }:
+# screen, bootvine, the text console ... all take their colours and fonts from here. The shapes
+# are plain: square corners everywhere (Umbriel, Noctalia, GTK in home/session.nix).
+#
+# The colours come from Noctalia: every time the wallpaper changes, Noctalia makes a palette from
+# it and writes it into this repo as ./stylix-scheme.json (home/noctalia.nix, the `stylix`
+# template). Everything Noctalia reaches follows at once; the rest (bootvine, the text console)
+# follows at the next `nrs`, which reads the new file. Commit the file when you like the colours.
+{ lib, pkgs, ... }:
 
 let
-  # Kanagawa (by rebelot, after Hokusai's "The Great Wave off Kanagawa"): a dark, muted ink-blue
-  # background, warm paper-white text and soft blues, greens and reds. Copied from nixpkgs'
-  # base16-schemes (share/themes/kanagawa.yaml) rather than read from that file: reading a file
-  # out of a package while evaluating would mean building the package first, which CI's
-  # evaluation step (`nix flake check --no-build`) does not do. The name and `variant` are part of
-  # the scheme; programs like Zed need them for their theme files. For the darker variant, copy
-  # kanagawa-dragon.yaml's colours from the same place.
-  scheme = {
-    scheme = "Kanagawa";
-    author = "Tommaso Laurenzi (https://github.com/rebelot)";
-    variant = "dark";
-    base00 = "1F1F28"; # background
-    base01 = "16161D"; # lighter background (bars, popups)
-    base02 = "223249"; # selection background
-    base03 = "54546D"; # comments
-    base04 = "727169"; # dark foreground
-    base05 = "DCD7BA"; # default text
-    base06 = "C8C093"; # light foreground
-    base07 = "717C7C"; # light background
-    base08 = "C34043"; # red: errors
-    base09 = "FFA066"; # orange: numbers, constants
-    base0A = "C0A36E"; # yellow: warnings
-    base0B = "76946A"; # green: strings, success
-    base0C = "6A9589"; # cyan
-    base0D = "7E9CD8"; # blue: the accent (focus, selection, highlights)
-    base0E = "957FB8"; # purple: keywords
-    base0F = "D27E99"; # pink: embedded / deprecated
-  };
+  # Written by Noctalia, do not edit by hand (`stylix-scheme` in the devenv makes it again from the
+  # wallpaper below). A file in the repo rather than something built during evaluation, which
+  # would need a build before CI's evaluation step (`nix flake check --no-build`).
+  scheme = lib.importJSON ./stylix-scheme.json;
 
   # Wallpaper: Hokusai's "The Great Wave off Kanagawa" (c. 1831, public domain; the Wikimedia
   # Commons scan "The_Great_Wave_off_Kanagawa.jpg"), turned into a night scene: the cloud bank
-  # dimmed to a moonlit grey, the opening in the clouds and the sky in the scheme's ink blues
-  # (base01 to base02) with a moon, the spray as stars, and the wave tinted by moonlight. Cropped
+  # dimmed to a moonlit grey, the opening in the clouds and the sky in ink blues with a moon, the spray as stars, and the wave tinted by moonlight. Cropped
   # to 16:9 and scaled to 1920x1080, the size of both screens, so nothing is scaled at runtime. It is
   # stored finished in the repo (assets/wallpapers/), so nothing is downloaded or processed while
-  # building. It does not follow the colour scheme by itself: a new scheme needs a new image.
+  # building. It is only the first wallpaper: pick others with Noctalia (SUPER+W for Wallhaven).
   wallpaper = ../../assets/wallpapers/great-wave-night.jpg;
 in
 {

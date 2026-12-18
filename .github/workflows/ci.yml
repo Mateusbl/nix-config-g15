@@ -108,7 +108,8 @@ jobs:
           "$umbriel/bin/umbriel" config validate -c "$toml" || { echo "::error::Umbriel rejected the config"; exit 1; }
 
       # The login screen (noctalia-greeter, modules/nixos/greeter.nix) with the config the laptop
-      # gets (Stylix colours, font, cursor, wallpaper), on a headless sway. Its client runs on any
+      # gets (font, cursor; no synced wallpaper or colours yet, as on a fresh install), on a
+      # headless sway. Its client runs on any
       # Wayland compositor without greetd; like Noctalia it draws with OpenGL ES, so it gets
       # Mesa's software renderer (llvmpipe). It must still be running after 12 s and must have
       # drawn a real screen.
