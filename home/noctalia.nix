@@ -217,6 +217,12 @@ in
       # usual hues, tinted towards the wallpaper, instead of all being shades of its main colour.
       theme.terminal_colors = "standard";
 
+      # The audio visualizer (media in the bar and the control center) redraws 120 times a second,
+      # the laptop screen's refresh rate (home/umbriel.nix), instead of Noctalia's default 60, so it
+      # moves as smoothly as the rest of the screen. It only works while a visualizer is on screen
+      # and goes idle when the audio is silent.
+      audio.spectrum_frame_rate = 120;
+
       # Low-battery notifications at 20%, then (fixed) critical at 5% and 2%. UPower hibernates
       # the laptop at 5% (modules/nixos/power-sleep.nix).
       battery.warning_threshold = 20;

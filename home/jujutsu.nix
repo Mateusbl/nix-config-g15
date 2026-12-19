@@ -62,9 +62,19 @@ in
   # the agent ("AddKeysToAgent"), so later pushes and fetches don't ask again. No `ssh-add` needed.
   # enableDefaultConfig = false: home-manager's old built-in defaults are being removed (it
   # warns about them) and they equal OpenSSH's own defaults anyway.
+  #
+  # Post-quantum key exchange only: the hybrids of ML-KEM-768 or Streamlined NTRU Prime with
+  # X25519, so a recording of today's traffic can't be decrypted by a future quantum computer.
+  # OpenSSH already prefers these; listing only them means ssh refuses a server that offers
+  # nothing post-quantum instead of quietly falling back. For an old server that doesn't
+  # support them, allow a classic exchange for that one command:
+  #   ssh -o KexAlgorithms=curve25519-sha256 old.example.com
   programs.ssh = {
     enable = true;
     enableDefaultConfig = false;
-    settings."*".AddKeysToAgent = "yes";
+    settings."*" = {
+      AddKeysToAgent = "yes";
+      KexAlgorithms = "mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com";
+    };
   };
 }
