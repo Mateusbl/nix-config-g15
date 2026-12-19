@@ -904,6 +904,78 @@ builds would run out of memory).
 - Also: Secure Boot with your own keys (lanzaboote), full-disk encryption (LUKS), nftables
   firewall, rootless Podman, oo7 as the only keyring, and Firefox with telemetry off and uBlock Origin.
 
+
+## Post-quantum cryptography
+
+A future quantum computer could break today's public-key cryptography (X25519, Ed25519, RSA).
+The urgent part is **encryption**: data encrypted now can be recorded and decrypted later.
+Signatures only matter once such a computer exists. Where this config stands:
+
+| What | Key / algorithm | Post-quantum? |
+| --- | --- | --- |
+| Disk (LUKS) | AES-256-XTS with your passphrase (Argon2id) | Yes: symmetric, 256-bit keys stay safe |
+| `secrets/age-key.txt.age` (key backup) | age with a passphrase (scrypt + ChaCha20) | Yes: symmetric |
+| SSH connections (GitHub, servers) | key exchange `mlkem768x25519` / `sntrup761x25519` only (`home/jujutsu.nix`) | Yes: hybrid ML-KEM / NTRU Prime + X25519 |
+| Firefox (HTTPS) | X25519MLKEM768, on by default in Firefox | Yes, with sites that support it |
+| `secrets/secrets.yaml` (sops) | age X25519 key `age1z7v3…` in `.sops.yaml` | **No**: move it to a post-quantum key (below) |
+| SSH key (`id_ed25519`), commit signing | Ed25519 | No: OpenSSH has no post-quantum key type yet; signatures only |
+| Secure Boot keys (sbctl) | RSA-2048 | No: UEFI firmware only accepts RSA; signatures only |
+
+SSH refuses servers that offer no post-quantum key exchange. For one that doesn't, allow a
+classic exchange for that command: `ssh -o KexAlgorithms=curve25519-sha256 host`.
+
+### Move the secrets to a post-quantum age key
+
+age 1.4 makes post-quantum hybrid keys (ML-KEM-768 + X25519, starting `age1pq1`) by default, and
+sops and sops-nix read them. Do this on the laptop, in `~/Code/nix-config`:
+
+1. Make the new key, readable only by root. It prints the public `age1pq1…` key (not secret):
+
+   ```bash
+   sudo nix shell nixpkgs#age --command sh -c 'umask 077 && age-keygen -o /var/lib/sops-nix/key-pq.txt'
+   ```
+
+2. In `.sops.yaml`, set `age:` to both keys, old first, separated by a comma:
+   `age: age1z7v3…,age1pq1…`. Then encrypt the secrets for both (sops uses the old key to read
+   them):
+
+   ```bash
+   sudo SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt nix shell nixpkgs#sops --command sops updatekeys -y secrets/secrets.yaml
+   ```
+
+3. Make the new key the one sops-nix uses, rebuild, and check the SSH key still appears:
+
+   ```bash
+   sudo mv /var/lib/sops-nix/key-pq.txt /var/lib/sops-nix/key.txt
+   ```
+
+   ```bash
+   nrs
+   ```
+
+   ```bash
+   ssh-keygen -lf ~/.ssh/id_ed25519
+   ```
+
+4. Remove the old key from `.sops.yaml` (leave only `age1pq1…`) and encrypt again, now with the
+   new key:
+
+   ```bash
+   sudo SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt nix shell nixpkgs#sops --command sops updatekeys -y secrets/secrets.yaml
+   ```
+
+5. Lock a copy of the new key with your passphrase for reinstalls (it asks for the passphrase
+   twice), replacing the old copy:
+
+   ```bash
+   sudo cat /var/lib/sops-nix/key.txt | nix shell nixpkgs#age --command age -p -o secrets/age-key.txt.age
+   ```
+
+6. Commit `.sops.yaml`, `secrets/secrets.yaml` and `secrets/age-key.txt.age`.
+
+Old versions of `secrets/secrets.yaml` stay in git history, encrypted to the old X25519 key. To
+be safe against someone who saved them, also replace the secrets themselves: a new GitHub token,
+and a new SSH key (`ssh-keygen -t ed25519`, then update it on GitHub and in `home/git.nix`).
 ## Working on this repo (devenv)
 
 The repo has its own devenv (`devenv.nix`), loaded by direnv when you `cd` into it. Run
