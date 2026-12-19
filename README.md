@@ -524,7 +524,7 @@ build.
 | --- | --- | --- |
 | `nrt` | `nh os test -H g15` | build and activate until the next reboot; no boot entry |
 | `nrs` | `nh os switch -H g15` | build, activate and make it the default boot entry |
-| `clean` | `nh clean all --keep-since 4d --keep 3` | delete old generations |
+| `clean` | `nh clean all --keep-since 1d --keep 2` | delete old generations now (it also runs by itself every day) |
 | | `nix fmt` | format every `.nix` file with nixfmt |
 | | `nix flake update` | update all inputs (`flake.lock`) |
 | | `nix flake check` | evaluate the whole system without building it |
@@ -645,7 +645,7 @@ this nixpkgs still has.
 The boot loader is systemd-boot, installed and signed by
 [lanzaboote](https://github.com/nix-community/lanzaboote) (`modules/nixos/boot.nix`). Each
 generation becomes one signed file (kernel, initrd and command line together), so with Secure Boot
-on, the firmware only starts what your keys signed. The boot menu, the 10-generation limit and
+on, the firmware only starts what your keys signed. The boot menu, the 3-generation limit and
 rollbacks work as before, and editing the kernel command line from the menu is off.
 
 - **Source:** the `lanzaboote` input in `flake.nix`, pinned to release v1.2.0 and compiled on this

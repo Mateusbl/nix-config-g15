@@ -3,7 +3,7 @@
 # Plain systemd-boot copies the kernel and initrd to the ESP unsigned, so with Secure Boot on the
 # firmware would refuse them. lanzaboote bundles kernel + initrd + command line into one signed
 # file per generation (a UKI) and installs a signed systemd-boot. The boot menu, the
-# 10-generation limit and rollbacks work as before.
+# 3-generation limit and rollbacks work as before.
 #
 # The keys live in /var/lib/sbctl. Turning Secure Boot on in the firmware is a one-time manual
 # step: README, "Secure Boot".
@@ -29,8 +29,10 @@
   boot.loader.systemd-boot = {
     # lanzaboote installs systemd-boot itself (signed); NixOS' own installer must stay off.
     enable = lib.mkForce false;
-    # Read by lanzaboote too:
-    configurationLimit = 10;
+    # Read by lanzaboote too. Only the 3 newest generations stay in the boot menu (and on the ESP),
+    # so old kernels and the store paths they hold can be deleted: disk space over a long
+    # rollback history. The previous generation is always there to boot into.
+    configurationLimit = 3;
     editor = false; # no editing the kernel command line from the boot menu
   };
   boot.loader.efi.canTouchEfiVariables = true;

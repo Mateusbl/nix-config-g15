@@ -41,7 +41,11 @@
     flake = "/home/${username}/Code/nix-config";
     clean = {
       enable = true;
-      extraArgs = "--keep-since 4d --keep 3";
+      # Every day, delete old generations and everything only they use, keeping the 2 newest
+      # (the current one and one to roll back to) plus any from the last day. Small disk over a
+      # long history; `sudo nix-collect-garbage` style cleanup without having to remember it.
+      dates = "daily";
+      extraArgs = "--keep-since 1d --keep 2";
     };
   };
 }
