@@ -828,6 +828,14 @@ gone at shutdown) and links each secret where it belongs:
   `nix flake update` keeps old versions ("API rate limit exceeded … using cached version") when
   they run out. It expires: make a new one on GitHub and replace it with the sops command below.
   `nix config show access-tokens` shows whether Nix reads it (don't paste its output anywhere).
+- `wallhaven-api-key`, optional: your key from wallhaven.cc (Settings → Account → API Key) for
+  the Wallhaven browser (`SUPER+W`). Add the line `wallhaven-api-key: <key>` with the sops command
+  below, commit, then `nrs`. Nothing is set up until that line exists (`modules/nixos/sops.nix`
+  checks for it, since key names in the file aren't encrypted). sops-nix then writes a small
+  Noctalia settings file, readable only by you, to `/run/secrets/rendered/noctalia-wallhaven.toml`,
+  and `home/noctalia.nix` links it as `~/.config/noctalia/wallhaven-api-key.toml`. Noctalia merges
+  every `*.toml` there, so the key reaches the plugin without entering the Nix store. Restart
+  Noctalia (`systemctl --user restart noctalia`) or log in again to load it.
 
 More about the key and editing:
 
@@ -918,11 +926,17 @@ Signatures only matter once such a computer exists. Where this config stands:
 | SSH connections (GitHub, servers) | key exchange `mlkem768x25519` / `sntrup761x25519` only (`home/jujutsu.nix`) | Yes: hybrid ML-KEM / NTRU Prime + X25519 |
 | Firefox (HTTPS) | X25519MLKEM768, on by default in Firefox | Yes, with sites that support it |
 | `secrets/secrets.yaml` (sops) | age X25519 key `age1z7v3…` in `.sops.yaml` | **No**: move it to a post-quantum key (below) |
-| SSH key (`id_ed25519`), commit signing | Ed25519 | No: OpenSSH has no post-quantum key type yet; signatures only |
+| SSH key (`id_ed25519`), commit signing | Ed25519 | No: signatures only (see below) |
 | Secure Boot keys (sbctl) | RSA-2048 | No: UEFI firmware only accepts RSA; signatures only |
 
 SSH refuses servers that offer no post-quantum key exchange. For one that doesn't, allow a
 classic exchange for that command: `ssh -o KexAlgorithms=curve25519-sha256 host`.
+
+The SSH key stays Ed25519 for now. OpenSSH 10.6 can make a post-quantum hybrid key
+(`ssh-keygen -t mldsa44-ed25519`, ML-DSA-44 + Ed25519; signing with it works), but GitHub doesn't
+accept it yet (only Ed25519, ECDSA, RSA and security keys), so it couldn't be used to push or to
+show commits as verified. A key only signs, so a future quantum computer can't use it to read recorded traffic;
+switch once GitHub accepts the new type.
 
 ### Move the secrets to a post-quantum age key
 
@@ -1005,7 +1019,9 @@ Builds run at idle CPU and disk priority (`nix.daemonCPUSchedPolicy` / `daemonIO
 - **Wallhaven:** `SUPER+W`, or the photo button in the bar after the wallpaper picker, opens
   Noctalia's Wallhaven plugin: search [wallhaven.cc](https://wallhaven.cc) by tag, filter, pick an
   image and drag the crop box to fit the screen. It is saved to `~/Pictures/Wallpapers` and set on
-  every screen. Only safe-for-work results (no API key is set).
+  every screen. Without an API key only safe-for-work results are offered; to add one (a higher
+  rate limit and the NSFW filter), see `wallhaven-api-key` under
+  [Secrets in the repo](#secrets-in-the-repo-sops-nix).
 - **Colours follow the wallpaper** (`theme.source = "wallpaper"` in `home/noctalia.nix`): every
   time the wallpaper changes, Noctalia makes a new palette from it and applies it to the bar,
   panels, notifications and lock screen, and writes it for Umbriel's window frames

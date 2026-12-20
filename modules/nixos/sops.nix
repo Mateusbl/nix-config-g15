@@ -4,10 +4,20 @@
 {
   config,
   inputs,
+  lib,
   username,
   ...
 }:
 
+let
+  # The Wallhaven API key (below) is optional: it is only set up once a "wallhaven-api-key:"
+  # line is in secrets/secrets.yaml. Key names in a sops file are plain text (only the values are
+  # encrypted), so this check reads the file directly. Without it, sops-nix would refuse to
+  # build while the key is missing.
+  secretsYaml = builtins.readFile ../../secrets/secrets.yaml;
+  hasWallhavenKey =
+    lib.hasPrefix "wallhaven-api-key:" secretsYaml || lib.hasInfix "\nwallhaven-api-key:" secretsYaml;
+in
 {
   imports = [ inputs.sops-nix.nixosModules.sops ];
 
@@ -32,6 +42,22 @@
     secrets."nix-access-tokens" = {
       owner = username;
       mode = "0400";
+    };
+
+    # Wallhaven's API key (wallhaven.cc → Settings → Account → API Key): with it the Wallhaven
+    # browser (SUPER+W) gets a higher rate limit and can show the NSFW filter. sops-nix writes it
+    # into a small Noctalia config file in /run/secrets (readable only by you), and
+    # home/noctalia.nix links that file into ~/.config/noctalia, where Noctalia merges every
+    # *.toml. That keeps the key out of the Nix store, which anyone on the machine can read.
+    # The YAML line is: wallhaven-api-key: <key>
+    secrets."wallhaven-api-key" = lib.mkIf hasWallhavenKey { };
+    templates."noctalia-wallhaven.toml" = lib.mkIf hasWallhavenKey {
+      owner = username;
+      mode = "0400";
+      content = ''
+        [plugin_settings."noctalia/wallhaven"]
+        api_key = "${config.sops.placeholder."wallhaven-api-key"}"
+      '';
     };
   };
 

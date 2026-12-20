@@ -128,8 +128,9 @@ in
         ];
       };
       # Wallhaven (wallhaven.cc): search, pick, crop to the screen; the image is saved in
-      # ~/Pictures/Wallpapers and becomes the wallpaper on every screen. Only safe-for-work results
-      # (no API key set).
+      # ~/Pictures/Wallpapers and becomes the wallpaper on every screen. The optional API key
+      # comes from sops (modules/nixos/sops.nix and the link at the end of this file); without
+      # it only safe-for-work results are offered.
       plugin_settings."noctalia/wallhaven".download_dir = "~/Pictures/Wallpapers";
 
       # Idle, with Fedora's (GNOME's) timings: lock and screen off at 5 minutes, suspend at 15,
@@ -228,4 +229,14 @@ in
       battery.warning_threshold = 20;
     };
   };
+
+  # The Wallhaven API key, once it is in sops (modules/nixos/sops.nix): a link to the file
+  # sops-nix writes in /run/secrets. Noctalia reads every *.toml in ~/.config/noctalia and merges
+  # them, so the key is added to the settings above. The link points outside the Nix store, so
+  # the key itself never enters it.
+  xdg.configFile."noctalia/wallhaven-api-key.toml" =
+    lib.mkIf (osConfig.sops.templates ? "noctalia-wallhaven.toml")
+      {
+        source = config.lib.file.mkOutOfStoreSymlink osConfig.sops.templates."noctalia-wallhaven.toml".path;
+      };
 }
