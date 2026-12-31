@@ -34,5 +34,8 @@
     tokei
     fastfetch
     devenv
+    # Before `nrs` after `nix flake update`: how much of the new system is already built on
+    # cache.nixos.org (the `forecast` alias, home/shell.nix). A low number means compiling here.
+    nix-forecast
   ];
 }

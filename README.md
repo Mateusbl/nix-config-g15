@@ -525,6 +525,7 @@ build.
 | `nrt` | `nh os test -H g15` | build and activate until the next reboot; no boot entry |
 | `nrs` | `nh os switch -H g15` | build, activate and make it the default boot entry |
 | `clean` | `nh clean all --keep-since 1d --keep 2` | delete old generations now (it also runs by itself every day) |
+| `forecast` | `nix-forecast -c ~/Code/nix-config#nixosConfigurations.g15` | how much of the system in the repo is already built on cache.nixos.org; `forecast -s` lists what isn't |
 | | `nix fmt` | format every `.nix` file with nixfmt |
 | | `nix flake update` | update all inputs (`flake.lock`) |
 | | `nix flake check` | evaluate the whole system without building it |
@@ -1113,8 +1114,14 @@ of the change merged before it. CI runs:
    settings with `noctalia config validate`, so a wrong key fails CI
 
 Updates are done by hand on the laptop, when you want them: `nix flake update` (or
-`nix flake update <input>` for one input), `nrs`, then commit and push. CI tests the push to main
-like any other change.
+`nix flake update <input>` for one input), `forecast`, `nrs`, then commit and push. CI tests the
+push to main like any other change.
+
+`forecast` (nix-forecast) says how much of the updated system cache.nixos.org already has. Around
+92% is normal: the rest is small files that are always made here (patches, scripts, templates,
+the wallpaper, your secrets file) and this config's own packages (bootvine, lanzaboote). If the
+number drops well below that, nixpkgs moved ahead of its build farm and `nrs` would compile big
+packages on the laptop. Then undo the update (`git checkout flake.lock`) and try again in a day.
 
 Results show up on the pull request ("Checks") and under the repository's Actions tab.
 

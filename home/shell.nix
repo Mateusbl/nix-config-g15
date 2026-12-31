@@ -1,4 +1,6 @@
 # Zsh, prompt and the small tools that integrate with the shell.
+{ osConfig, ... }:
+
 {
   programs.zsh = {
     enable = true;
@@ -16,6 +18,9 @@
       nrs = "nh os switch -H g15";
       nrt = "nh os test -H g15";
       clean = "nh clean all --keep-since 1d --keep 2"; # same as the daily clean-up (modules/nixos/nix.nix)
+      # Checks the system in the repo (its flake.lock as it is now, even uncommitted), so run it
+      # after `nix flake update` and before `nrs`. `forecast -s` lists what is missing.
+      forecast = "nix-forecast -c ${osConfig.programs.nh.flake}#nixosConfigurations.g15";
     };
   };
 
