@@ -11,7 +11,7 @@
 # Font, opacity and the first wallpaper come from Stylix (its `noctalia` target, on automatically);
 # the night Great Wave (modules/nixos/stylix.nix) is the wallpaper until you pick another. The
 # colours follow the wallpaper: Noctalia makes a palette from the current wallpaper every time it
-# changes (in its picker or from Wallhaven, below) and passes it on through templates to Umbriel's
+# changes (in its wallpaper picker) and passes it on through templates to Umbriel's
 # borders, Luciole, Ghostty, GTK, Neovim, Firefox and the login screen (theme.templates and
 # shell.greeter_sync below). Only bootvine and the text console keep Stylix's palette (which
 # Noctalia made from the first wallpaper, modules/nixos/stylix.nix): they run before the session,
@@ -62,11 +62,6 @@ in
   programs.noctalia = {
     enable = true;
     package = pkgs.noctalia;
-    # On Noctalia's PATH only: the Wallhaven plugin crops the picked image with these.
-    extraPackages = with pkgs; [
-      python3
-      imagemagick
-    ];
 
     systemd.enable = true; # a session service, started and stopped with Umbriel
     # The settings below are checked with `noctalia config validate` while building, so a wrong
@@ -101,37 +96,15 @@ in
       bar.default = {
         background_opacity = 0.6;
         compositor_blur = true;
-        # Noctalia's default left side, plus the Wallhaven button after the wallpaper picker.
-        start = [
-          "launcher"
-          "wallpaper"
-          "wallhaven"
-          "workspaces"
-        ];
       };
-      # The Wallhaven button: a widget from the plugin (below); a click opens its browser.
-      widget.wallhaven.type = "noctalia/wallhaven:wallhaven";
 
-      # Plugins: only Noctalia's official plugins, read from the Nix store (the `noctalia-plugins`
-      # input in flake.nix). This list replaces Noctalia's default git sources, so it never clones
-      # or updates plugins by itself; `nix flake update noctalia-plugins` updates them.
+      # No plugins, and no plugin sources: without this empty list Noctalia would use its default
+      # sources (official and community plugins on GitHub) and clone them in the background every
+      # 6 hours. An empty list counts as set, so nothing is downloaded.
       plugins = {
-        enabled = [ "noctalia/wallhaven" ];
         auto_update = "none";
-        source = [
-          {
-            name = "official";
-            kind = "path";
-            location = "${inputs.noctalia-plugins}";
-            enabled = true;
-          }
-        ];
+        source = [ ];
       };
-      # Wallhaven (wallhaven.cc): search, pick, crop to the screen; the image is saved in
-      # ~/Pictures/Wallpapers and becomes the wallpaper on every screen. The optional API key
-      # comes from sops (modules/nixos/sops.nix and the link at the end of this file); without
-      # it only safe-for-work results are offered.
-      plugin_settings."noctalia/wallhaven".download_dir = "~/Pictures/Wallpapers";
 
       # Idle, with Fedora's (GNOME's) timings: lock and screen off at 5 minutes, suspend at 15,
       # on battery and on the charger. The screen fades for 5 s first; any input cancels.
@@ -230,13 +203,4 @@ in
     };
   };
 
-  # The Wallhaven API key, once it is in sops (modules/nixos/sops.nix): a link to the file
-  # sops-nix writes in /run/secrets. Noctalia reads every *.toml in ~/.config/noctalia and merges
-  # them, so the key is added to the settings above. The link points outside the Nix store, so
-  # the key itself never enters it.
-  xdg.configFile."noctalia/wallhaven-api-key.toml" =
-    lib.mkIf (osConfig.sops.templates ? "noctalia-wallhaven.toml")
-      {
-        source = config.lib.file.mkOutOfStoreSymlink osConfig.sops.templates."noctalia-wallhaven.toml".path;
-      };
 }
