@@ -20,7 +20,7 @@ let
   # dimmed to a moonlit grey, the opening in the clouds and the sky in ink blues with a moon, the spray as stars, and the wave tinted by moonlight. Cropped
   # to 16:9 and scaled to 1920x1080, the size of both screens, so nothing is scaled at runtime. It is
   # stored finished in the repo (assets/wallpapers/), so nothing is downloaded or processed while
-  # building. It is only the first wallpaper: pick others with Noctalia (SUPER+W for Wallhaven).
+  # building. It is only the first wallpaper: pick others with Noctalia's wallpaper picker.
   wallpaper = ../../assets/wallpapers/great-wave-night.jpg;
 in
 {
