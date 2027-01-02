@@ -637,9 +637,12 @@ this nixpkgs still has.
 - It sits in the boot path (it shows the LUKS passphrase prompt). Try it with `nrt` first, which
   does not change the boot menu, and keep the previous generation selectable.
 - Tuning goes in `services.bootvine.settings` (see the comment in the file). Colours are set by
-  meaning (`running`, `highlight`, `done`, ...) in `console-palette`; here "running" and the current
-  stage/passphrase popup are blue instead of bootvine's yellow. bootvine 0.2 dropped plain colour
-  names in `colors.*`, and the build checks the file (`bootvine check`), so a stale key fails CI.
+  role (`running`, `finished`, `failed`, `emphasis`, ...) in `colors`, each naming one of the
+  console's 16 colour slots, which Stylix fills from the wallpaper's palette. Here running units,
+  their names and the passphrase popup use slot 4 (the accent) instead of bootvine's yellow and
+  white, so the boot screen follows the wallpaper at every `nrs`. bootvine 0.7 replaced its
+  per-part colour tables and `console-palette` with these roles, and the build checks the file
+  (`bootvine check`), so a stale key fails CI.
 
 ## Secure Boot (lanzaboote)
 
