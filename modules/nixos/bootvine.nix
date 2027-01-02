@@ -19,15 +19,8 @@
   # for it (the boot.initrd.systemd.enable option no longer exists).
   services.bootvine.enable = true;
 
-  # Colours have two layers: each part of the screen names a meaning (running, done, failed,
-  # highlight, ...), and console-palette turns each meaning into one of the console's 16 colours.
-  # Stylix sets those 16 from the system palette (modules/nixos/stylix.nix), so "blue" is the
-  # desktop's accent. bootvine draws "running" and "highlight" (the current stage, the passphrase
-  # popup) in yellow; these make them blue like everything else, while green (done) and red
-  # (failed) keep their meaning. ([palette] would only matter on a truecolor console such as
-  # kmscon, which this machine doesn't use.)
-  services.bootvine.settings.console-palette = {
-    running = "blue";
-    highlight = "blue";
+  services.bootvine.settings.colors = {
+    running = 4;
+    emphasis = 4;
   };
 }
