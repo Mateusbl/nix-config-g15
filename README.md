@@ -1010,9 +1010,6 @@ Builds run at idle CPU and disk priority (`nix.daemonCPUSchedPolicy` / `daemonIO
 
 ## Wallpapers and colours
 
-- **Wallpaper folder:** Noctalia's wallpaper picker lists the images in `~/Pictures/Wallpapers`
-  (`wallpaper.directory` in `home/noctalia.nix`), so screenshots in `~/Pictures/Screenshots`
-  stay out of it. Create the folder yourself and put your wallpapers there.
 - **Colours follow the wallpaper** (`theme.source = "wallpaper"` in `home/noctalia.nix`): every
   time the wallpaper changes, Noctalia makes a new palette from it and applies it to the bar,
   panels, notifications and lock screen, and writes it for Umbriel's window frames

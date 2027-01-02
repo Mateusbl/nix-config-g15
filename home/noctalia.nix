@@ -98,11 +98,6 @@ in
         compositor_blur = true;
       };
 
-      # The folder the wallpaper picker lists. Noctalia's default is all of ~/Pictures, which
-      # would mix in the screenshots (~/Pictures/Screenshots, home/session.nix). Noctalia expands
-      # the ~ itself. The folder isn't created here: make it and put your wallpapers in it.
-      wallpaper.directory = "~/Pictures/Wallpapers";
-
       # No plugins, and no plugin sources: without this empty list Noctalia would use its default
       # sources (official and community plugins on GitHub) and clone them in the background every
       # 6 hours. An empty list counts as set, so nothing is downloaded.
