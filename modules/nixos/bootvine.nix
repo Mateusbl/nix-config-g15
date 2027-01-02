@@ -19,6 +19,13 @@
   # for it (the boot.initrd.systemd.enable option no longer exists).
   services.bootvine.enable = true;
 
+  # Colours are set by role (running, finished, failed, emphasis, ...), each pointing at one of the
+  # console's 16 colour slots (0-15); bootvine 0.7 reads nothing else. Stylix fills those 16 slots
+  # from the system palette (modules/nixos/stylix.nix), which Noctalia makes from the wallpaper, so
+  # slot 4, "blue", is the desktop's accent and follows the wallpaper at every `nrs`. bootvine
+  # draws running units in slot 3 (yellow) and the passphrase popup and running unit names in
+  # slot 15 (white); these make them the accent like everything else, while finished (green) and
+  # failed (red) keep their meaning. `bootvine defaults` lists every role with its default slot.
   services.bootvine.settings.colors = {
     running = 4;
     emphasis = 4;
