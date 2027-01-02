@@ -75,6 +75,9 @@ in
       weather = {
         unit = "metric";
       };
+      wallpaper = {
+        directory = "~/Pictures/Wallpapers"
+      };
 
       shell = {
         polkit_agent = true; # password prompts for apps that need administrator rights
