@@ -76,7 +76,7 @@ in
         unit = "metric";
       };
       wallpaper = {
-        directory = "~/Pictures/Wallpapers"
+        directory = "~/Pictures/Wallpapers";
       };
 
       shell = {
